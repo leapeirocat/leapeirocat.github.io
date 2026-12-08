@@ -1,0 +1,2003 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Leo Custom Chat</title>
+
+<style>
+:root {
+    --bg: #111318;
+    --panel: #191c23;
+    --panel2: #222630;
+    --border: #303541;
+    --text: #e9edf4;
+    --muted: #9ba4b4;
+    --accent: #77aaff;
+    --user: #293b57;
+    --assistant: #1b2029;
+    --danger: #ff7777;
+    --radius: 15px;
+
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: dark;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    height: 100dvh;
+}
+
+button, input, textarea, select {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+#app {
+    height: 100%;
+    display: flex;
+    overflow: hidden;
+}
+
+/* Sidebar */
+
+#sidebar {
+    width: 270px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    gap: 10px;
+}
+
+.brand {
+    font-size: 17px;
+    font-weight: 750;
+    padding: 8px 6px;
+}
+
+.row {
+    display: flex;
+    gap: 8px;
+}
+
+.btn {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 12px;
+    transition: background .15s, border-color .15s, transform .12s;
+}
+
+.btn:hover {
+    border-color: var(--accent);
+}
+
+.btn:active {
+    transform: scale(.97);
+}
+
+.primary {
+    background: var(--accent);
+    color: #101722;
+    border: 0;
+    font-weight: 700;
+}
+
+.history {
+    overflow: auto;
+    flex: 1;
+}
+
+.chat-item {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 10px;
+    border-radius: 9px;
+    color: var(--muted);
+    cursor: pointer;
+    min-width: 0;
+}
+
+.chat-item.active,
+.chat-item:hover {
+    background: var(--panel2);
+    color: var(--text);
+}
+
+.chat-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+}
+
+.iconbtn {
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    padding: 4px;
+}
+
+.sidebar-bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.status {
+    font-size: 12px;
+    color: var(--muted);
+    padding: 5px;
+}
+
+/* Main layout */
+
+#main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.topbar {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+}
+
+.topbar .modelname {
+    font-weight: 650;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+}
+
+.messages {
+    flex: 1;
+    overflow: auto;
+    padding: 26px max(20px, calc((100% - 900px) / 2));
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    scroll-behavior: auto;
+}
+
+.welcome {
+    margin: auto;
+    text-align: center;
+    color: var(--muted);
+    max-width: 520px;
+}
+
+.welcome h1 {
+    color: var(--text);
+    font-size: 28px;
+}
+
+/* Messages */
+
+.msg {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-width: 100%;
+    animation: messageIn .15s ease-out;
+}
+
+@keyframes messageIn {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.msg.user {
+    align-items: flex-end;
+}
+
+.msg.assistant {
+    align-items: flex-start;
+}
+
+.bubble {
+    max-width: min(780px, 94%);
+    padding: 13px 16px;
+    border-radius: var(--radius);
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.user .bubble {
+    background: var(--user);
+    border-bottom-right-radius: 4px;
+}
+
+.assistant .bubble {
+    background: var(--assistant);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+}
+
+.bubble pre {
+    overflow: auto;
+    background: #10131a;
+    padding: 12px;
+    border-radius: 8px;
+}
+
+.bubble code {
+    font-family: ui-monospace, monospace;
+}
+
+.bubble img {
+    cursor: zoom-in;
+}
+
+/* Message toolbar */
+
+.msg-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 2px 4px;
+    opacity: .65;
+    transition: opacity .15s ease;
+}
+
+.msg:hover .msg-actions,
+.msg:focus-within .msg-actions {
+    opacity: 1;
+}
+
+.msg-actions button {
+    font-size: 11px;
+    padding: 5px 9px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    transition: .15s ease;
+}
+
+.msg-actions button:hover {
+    color: var(--text);
+    background: var(--panel2);
+    border-color: var(--border);
+}
+
+.msg-actions button.danger:hover {
+    color: var(--danger);
+    border-color: #773b43;
+    background: #351d24;
+}
+
+/* Inline editor */
+
+.msg-editor {
+    width: min(780px, 94%);
+    min-height: 120px;
+    margin-top: 8px;
+    padding: 13px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    line-height: 1.6;
+    resize: vertical;
+    outline: none;
+}
+
+.msg-editor:focus {
+    border-color: var(--accent);
+}
+
+.msg-edit-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.msg-edit-actions button {
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+}
+
+.msg-edit-actions .save-edit {
+    background: var(--accent);
+    color: #101722;
+    border-color: transparent;
+    font-weight: 650;
+}
+
+/* Composer */
+
+.composer-wrap {
+    padding: 12px 20px 18px;
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+}
+
+.composer {
+    max-width: 900px;
+    margin: auto;
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 10px;
+    box-shadow: 0 8px 35px #0002;
+}
+
+.attachments {
+    max-width: 900px;
+    margin: 0 auto 8px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.attachment-chip {
+    font-size: 12px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 6px 9px;
+    color: var(--muted);
+}
+
+.attachment-chip button {
+    background: none;
+    border: 0;
+    color: var(--text);
+    margin-left: 6px;
+}
+
+.composer textarea {
+    flex: 1;
+    resize: none;
+    min-height: 44px;
+    max-height: 180px;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    padding: 10px;
+    line-height: 1.5;
+}
+
+.composer .send {
+    height: 42px;
+    min-width: 70px;
+}
+
+.send:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.hint {
+    text-align: center;
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 8px;
+}
+
+/* Settings */
+
+#settings {
+    position: fixed;
+    inset: 0;
+    background: #0009;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 5;
+}
+
+#settings.open {
+    display: flex;
+}
+
+.dialog {
+    width: min(720px, 100%);
+    max-height: 90dvh;
+    overflow: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+}
+
+.dialog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.dialog h2 {
+    font-size: 20px;
+    margin: 0;
+}
+
+.fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 13px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.field.full {
+    grid-column: 1 / -1;
+}
+
+.field label {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.field input,
+.field textarea,
+.field select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+    outline: none;
+}
+
+.field textarea {
+    min-height: 125px;
+    resize: vertical;
+}
+
+.field input:focus,
+.field textarea:focus {
+    border-color: var(--accent);
+}
+
+.checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+}
+
+.checks label {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    color: var(--text);
+}
+
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.mobile-menu {
+    display: none;
+}
+
+/* Mobile */
+
+@media (max-width: 760px) {
+    #sidebar {
+        position: fixed;
+        z-index: 4;
+        inset: 0 auto 0 0;
+        width: min(85vw, 300px);
+        transform: translateX(-105%);
+        transition: transform .2s;
+        box-shadow: 0 0 30px #0007;
+    }
+
+    body.nav #sidebar {
+        transform: none;
+    }
+
+    body.nav:after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background: #0008;
+        z-index: 3;
+    }
+
+    .mobile-menu {
+        display: inline-block;
+    }
+
+    .topbar {
+        padding: 0 12px;
+    }
+
+    .messages {
+        padding: 16px 12px;
+    }
+
+    .bubble {
+        max-width: 94%;
+    }
+
+    .msg-actions {
+        opacity: 1;
+    }
+
+    .msg-editor {
+        width: 100%;
+    }
+
+    .composer-wrap {
+        padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+    }
+
+    .fields {
+        grid-template-columns: 1fr;
+    }
+
+    .field.full {
+        grid-column: auto;
+    }
+}
+</style>
+</head>
+
+<body>
+<div id="app">
+
+<aside id="sidebar">
+    <div class="brand">✦ Leo Custom Chat</div>
+
+    <button class="btn primary" id="newchat">＋ New chat</button>
+
+    <div class="history" id="history"></div>
+
+    <div class="sidebar-bottom">
+        <button class="btn" id="export">Export</button>
+        <button class="btn" id="import">Import</button>
+    </div>
+
+    <button class="btn" id="settingsBtn">⚙ Settings</button>
+
+    <div class="status" id="status">Ready</div>
+</aside>
+
+<main id="main">
+
+<header class="topbar">
+    <button class="btn mobile-menu" id="menu">☰</button>
+
+    <div class="modelname" id="modelLabel">
+        automatic · OpenAI-compatible
+    </div>
+
+    <button class="btn" id="clear">Clear</button>
+    <button class="btn" id="topSettings">⚙</button>
+</header>
+
+<section class="messages" id="messages">
+    <div class="welcome">
+        <h1>What would you like to explore?</h1>
+        <p>Configure your endpoint, model, and system prompt in Settings.</p>
+    </div>
+</section>
+
+<div class="composer-wrap">
+
+    <div id="attachmentList" class="attachments"></div>
+
+    <div class="composer">
+
+        <input
+            id="uploads"
+            type="file"
+            accept="image/*,.txt,.md,.json,.csv,.xml,.html,.py,.js,.ts,.java,.c,.cpp,.h,.log"
+            multiple
+            hidden
+        >
+
+        <button
+            class="btn"
+            id="attach"
+            title="Attach images or text files"
+        >＋</button>
+
+        <textarea
+            id="input"
+            rows="1"
+            placeholder="Message… (Enter to send, Shift+Enter for newline)"
+        ></textarea>
+
+        <button class="btn primary send" id="send">Send</button>
+    </div>
+
+    <div class="hint">
+        Attach images or text/code files. Your API key is stored only
+        in this browser's local storage.
+    </div>
+
+</div>
+</main>
+</div>
+
+<!-- Settings dialog -->
+
+<div id="settings">
+<div class="dialog">
+
+    <div class="dialog-head">
+        <h2>Chat settings</h2>
+        <button class="btn" id="closeSettings">✕</button>
+    </div>
+
+    <div class="fields">
+
+        <div class="field full">
+            <label for="endpoint">
+                Provider base URLs (one per line; same API key/model)
+            </label>
+
+            <textarea
+                id="endpoint"
+                placeholder="https://provider-one.example/v1&#10;https://provider-two.example/v1"
+            ></textarea>
+
+            <small>
+                Requests try providers in order. HTTP 429 rate limits
+                automatically move to the next provider.
+            </small>
+        </div>
+
+        <div class="field">
+            <label for="key">API key</label>
+            <input
+                id="key"
+                type="password"
+                autocomplete="off"
+                placeholder="Your API key"
+            >
+        </div>
+
+        <div class="field">
+            <label for="model">Model ID</label>
+            <input id="model" placeholder="automatic">
+        </div>
+
+        <div class="field full">
+            <label for="system">System prompt</label>
+            <textarea
+                id="system"
+                placeholder="You are a helpful assistant…"
+            ></textarea>
+        </div>
+        <div class="field full">
+            <label for="promptPrefix">Prompt prefix (prepended to every user message)</label>
+            <textarea
+                id="promptPrefix"
+                placeholder="Example: Respond concisely. Use Markdown where appropriate."
+                style="min-height:90px"
+            ></textarea>
+            <small>
+                This text is automatically added before every prompt sent to the API.
+                It is not added to your visible chat history.
+            </small>
+        </div>
+        <div class="field">
+            <label for="temperature">Temperature (optional)</label>
+            <input
+                id="temperature"
+                type="number"
+                min="0"
+                max="2"
+                step="0.1"
+                placeholder="Server default"
+            >
+        </div>
+
+        <div class="field">
+            <label for="maxTokens">Max output tokens (optional)</label>
+            <input
+                id="maxTokens"
+                type="number"
+                min="1"
+                step="1"
+                placeholder="Server default"
+            >
+        </div>
+
+        <div class="field">
+            <label for="extra">Extra request body JSON</label>
+            <textarea id="extra" placeholder='{"top_p":0.9}'></textarea>
+        </div>
+
+        <div class="field">
+            <label for="headers">Extra headers JSON</label>
+            <textarea id="headers" placeholder='{"X-Custom-Header":"value"}'></textarea>
+        </div>
+
+        <div class="field full">
+            <div class="checks">
+                <label>
+                    <input id="stream" type="checkbox" checked>
+                    Stream responses
+                </label>
+
+                <label>
+                    <input id="remember" type="checkbox" checked>
+                    Save chats locally
+                </label>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="dialog-actions">
+        <button class="btn" id="resetSettings">Reset defaults</button>
+        <button class="btn primary" id="saveSettings">Save settings</button>
+    </div>
+
+</div>
+</div>
+
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<script>
+"use strict";
+
+/* Configuration */
+
+const DEFAULTS = {
+    endpoint: "https://leo-openai.duckdns.org/v1",
+    providers: "https://leo-openai.duckdns.org/v1",
+    model: "automatic",
+    system: "",
+    promptPrefix: "",
+    temperature: "",
+    maxTokens: "",
+    extra: "",
+    headers: "",
+    stream: true,
+    remember: true
+};
+
+const $ = id => document.getElementById(id);
+
+let cfg = { ...DEFAULTS };
+let chats = [];
+let activeId = null;
+let busy = false;
+let pendingAttachments = [];
+
+/* Utilities */
+
+function uid() {
+    return crypto.randomUUID
+        ? crypto.randomUUID()
+        : Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
+
+function setStatus(text) {
+    $("status").textContent = text;
+}
+
+function current() {
+    return chats.find(chat => chat.id === activeId);
+}
+
+function persist() {
+    if (cfg.remember) {
+        localStorage.setItem("leo-chats", JSON.stringify(chats));
+    } else {
+        localStorage.removeItem("leo-chats");
+    }
+}
+
+/* Chat management */
+
+function makeChat() {
+    const chat = {
+        id: uid(),
+        title: "New chat",
+        messages: [],
+        created: Date.now()
+    };
+
+    chats.unshift(chat);
+    activeId = chat.id;
+
+    persist();
+    renderHistory();
+    renderChat();
+}
+
+function load() {
+    try {
+        cfg = {
+            ...DEFAULTS,
+            ...JSON.parse(localStorage.getItem("leo-settings") || "{}")
+        };
+    } catch {}
+
+    try {
+        chats = JSON.parse(localStorage.getItem("leo-chats") || "[]");
+    } catch {
+        chats = [];
+    }
+
+    if (!chats.length) {
+        makeChat();
+    }
+
+    activeId = chats[0]?.id;
+
+    fillSettings();
+    renderHistory();
+    renderChat();
+}
+
+function deleteChat(id) {
+    if (busy) {
+        setStatus("Wait for the current response to finish");
+        return;
+    }
+
+    chats = chats.filter(chat => chat.id !== id);
+
+    if (!chats.length) {
+        makeChat();
+        return;
+    }
+
+    if (activeId === id) {
+        activeId = chats[0].id;
+    }
+
+    persist();
+    renderHistory();
+    renderChat();
+}
+
+function renderHistory() {
+    const box = $("history");
+    box.replaceChildren();
+
+    for (const chat of chats) {
+        const row = document.createElement("div");
+
+        row.className =
+            "chat-item" + (chat.id === activeId ? " active" : "");
+
+        const title = document.createElement("span");
+        title.className = "chat-title";
+        title.textContent = chat.title || "New chat";
+
+        const del = document.createElement("button");
+        del.className = "iconbtn";
+        del.textContent = "×";
+        del.title = "Delete chat";
+
+        del.onclick = event => {
+            event.stopPropagation();
+            deleteChat(chat.id);
+        };
+
+        row.append(title, del);
+
+        row.onclick = () => {
+            if (busy) {
+                setStatus("Wait for the current response to finish");
+                return;
+            }
+
+            activeId = chat.id;
+
+            renderHistory();
+            renderChat();
+
+            document.body.classList.remove("nav");
+        };
+
+        box.append(row);
+    }
+}
+
+/* Rendering */
+
+function renderChat() {
+    const box = $("messages");
+    box.replaceChildren();
+
+    const chat = current();
+
+    if (!chat || !chat.messages.length) {
+        const welcome = document.createElement("div");
+
+        welcome.className = "welcome";
+        welcome.innerHTML =
+            "<h1>What would you like to explore?</h1>" +
+            "<p>Customize your model, prompt, and parameters in Settings.</p>";
+
+        box.append(welcome);
+        return;
+    }
+
+    for (const message of chat.messages) {
+        drawMessage(message);
+    }
+
+    box.scrollTop = box.scrollHeight;
+}
+
+function drawMessage(message) {
+    const row = document.createElement("div");
+    row.className = "msg " + message.role;
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = displayContent(message.content) || "";
+
+    /* Display attachments */
+
+    if (
+        message.role === "user" &&
+        Array.isArray(message.attachments)
+    ) {
+        for (const attachment of message.attachments) {
+            const label = document.createElement("div");
+
+            label.style.cssText =
+                "font-size:12px;color:var(--muted);margin-top:8px";
+
+            label.textContent =
+                (attachment.kind === "image" ? "Image: " : "File: ") +
+                attachment.name;
+
+            bubble.append(label);
+
+            if (attachment.kind === "image" && attachment.data) {
+                const image = document.createElement("img");
+
+                image.src = attachment.data;
+                image.alt = attachment.name;
+
+                image.style.cssText =
+                    "display:block;max-width:min(300px,100%);" +
+                    "max-height:250px;border-radius:10px;margin-top:6px";
+
+                bubble.append(image);
+            }
+        }
+    }
+
+    row.append(bubble);
+
+    const actions = document.createElement("div");
+    actions.className = "msg-actions";
+
+    const chat = current();
+    const index = chat ? chat.messages.indexOf(message) : -1;
+
+    function addAction(label, title, callback, danger = false) {
+        const button = document.createElement("button");
+
+        button.textContent = label;
+        button.title = title;
+
+        if (danger) {
+            button.classList.add("danger");
+        }
+
+        button.onclick = callback;
+        actions.append(button);
+
+        return button;
+    }
+
+    /* Copy */
+
+    addAction("Copy", "Copy message text", async () => {
+        try {
+            await navigator.clipboard.writeText(
+                displayContent(message.content) || ""
+            );
+
+            setStatus("Message copied");
+        } catch {
+            setStatus("Copy failed: clipboard permission denied");
+        }
+    });
+
+    /* User message actions */
+
+    if (message.role === "user") {
+        addAction("Edit", "Edit prompt and regenerate", () => {
+            if (row.querySelector(".msg-editor")) return;
+
+            const editor = document.createElement("textarea");
+            editor.className = "msg-editor";
+            editor.value = displayContent(message.content) || "";
+
+            bubble.append(editor);
+
+            const controls = document.createElement("div");
+            controls.className = "msg-edit-actions";
+
+            const save = document.createElement("button");
+            save.className = "save-edit";
+            save.textContent = "Save & regenerate";
+
+            const cancel = document.createElement("button");
+            cancel.textContent = "Cancel";
+
+            controls.append(save, cancel);
+            bubble.append(controls);
+
+            save.onclick = () => {
+                const text = editor.value.trim();
+
+                if (!text && !message.attachments?.length) {
+                    return;
+                }
+
+                const position = chat.messages.indexOf(message);
+
+                message.content = makeUserContent(
+                    text || "Please inspect the attached file(s).",
+                    (message.attachments || []).map(attachment => ({
+                        ...attachment,
+                        data: attachment.kind === "image"
+                            ? attachment.data
+                            : undefined
+                    }))
+                );
+
+                /* Remove all messages after the edited prompt. */
+
+                chat.messages = chat.messages.slice(0, position + 1);
+
+                persist();
+                renderChat();
+
+                rerunFromUser(chat, position);
+            };
+
+            cancel.onclick = renderChat;
+        });
+
+    } else {
+        /* Assistant response editing */
+
+        addAction("Edit", "Edit this response", () => {
+            if (row.querySelector(".msg-editor")) return;
+
+            const editor = document.createElement("textarea");
+            editor.className = "msg-editor";
+            editor.value = displayContent(message.content) || "";
+
+            bubble.append(editor);
+
+            const controls = document.createElement("div");
+            controls.className = "msg-edit-actions";
+
+            const save = document.createElement("button");
+            save.className = "save-edit";
+            save.textContent = "Save";
+
+            const cancel = document.createElement("button");
+            cancel.textContent = "Cancel";
+
+            controls.append(save, cancel);
+            bubble.append(controls);
+
+            save.onclick = () => {
+                message.content = editor.value;
+
+                persist();
+                renderChat();
+
+                setStatus("Response edited");
+            };
+
+            cancel.onclick = renderChat;
+
+            editor.focus();
+        });
+
+        /* Rerun assistant response */
+
+        addAction("Rerun", "Regenerate this response", () => {
+            if (!chat || busy) return;
+
+            let userPosition = index - 1;
+
+            while (
+                userPosition >= 0 &&
+                chat.messages[userPosition].role !== "user"
+            ) {
+                userPosition--;
+            }
+
+            if (userPosition < 0) {
+                setStatus("No user prompt found");
+                return;
+            }
+
+            /*
+             * Keep the original user message.
+             * Remove only the assistant response and everything after it.
+             */
+
+            chat.messages = chat.messages.slice(0, userPosition + 1);
+
+            persist();
+
+            rerunFromUser(chat, userPosition);
+        });
+    }
+
+    /* Delete individual message */
+
+    addAction("Delete", "Delete this message", () => {
+        if (!chat || index < 0 || busy) {
+            setStatus("Wait for the current response to finish");
+            return;
+        }
+
+        chat.messages.splice(index, 1);
+
+        persist();
+        renderChat();
+
+        setStatus("Message deleted");
+    }, true);
+
+    row.append(actions);
+    $("messages").append(row);
+
+    return bubble;
+}
+
+/* Content helpers */
+
+function displayContent(content) {
+    if (typeof content === "string") {
+        return content;
+    }
+
+    if (Array.isArray(content)) {
+        return content
+            .filter(part => part.type === "text")
+            .map(part => part.text || "")
+            .join("\n") || "[Image attachment]";
+    }
+
+    return "";
+}
+
+function makeUserContent(text, attachments) {
+    if (!attachments.length) {
+        return text;
+    }
+
+    const parts = [{
+        type: "text",
+        text
+    }];
+
+    for (const attachment of attachments) {
+        if (attachment.kind === "image") {
+            parts.push({
+                type: "image_url",
+                image_url: {
+                    url: attachment.data
+                }
+            });
+        } else {
+            parts.push({
+                type: "text",
+                text:
+                    "\n\n[Attached file: " + attachment.name + "]\n" +
+                    attachment.text +
+                    "\n[End attached file]"
+            });
+        }
+    }
+
+    return parts;
+}
+
+/*
+ * Rerun:
+ * Does NOT add a duplicate user message.
+ * Does NOT clear the original prompt.
+ * Does NOT run through the composer.
+ */
+
+async function rerunFromUser(chat, position) {
+    if (busy) return;
+
+    const user = chat.messages[position];
+
+    if (!user || user.role !== "user") {
+        setStatus("Invalid message position");
+        return;
+    }
+
+    /*
+     * send() will reuse this existing user message.
+     * The attachments remain attached to that message.
+     */
+
+    await send({
+        reuseExisting: true,
+        chatId: chat.id,
+        messagePosition: position
+    });
+}
+
+/* Settings */
+
+function fillSettings() {
+    const providerText =
+        cfg.providers || cfg.endpoint || DEFAULTS.endpoint;
+
+    for (const id of [
+    "key",
+    "model",
+    "system",
+    "promptPrefix",
+    "temperature",
+    "maxTokens",
+    "extra",
+    "headers"
+    ]) {
+        $(id).value = cfg[id] ?? "";
+    }
+
+    $("endpoint").value = providerText;
+    $("stream").checked = !!cfg.stream;
+    $("remember").checked = !!cfg.remember;
+}
+
+function openSettings() {
+    $("settings").classList.add("open");
+    fillSettings();
+}
+
+function closeSettings() {
+    $("settings").classList.remove("open");
+}
+
+function saveSettings() {
+    for (const id of [
+    "key",
+    "model",
+    "system",
+    "promptPrefix",
+    "temperature",
+    "maxTokens",
+    "extra",
+    "headers"
+    ]) {
+        cfg[id] = $(id).value.trim();
+    }
+
+    cfg.providers = [
+        ...new Set(
+            $("endpoint").value
+                .split(/[\r\n,]+/)
+                .map(value => value.trim().replace(/\/+$/, ""))
+                .filter(Boolean)
+        )
+    ].join("\n");
+
+    cfg.endpoint =
+        cfg.providers.split("\n")[0] || DEFAULTS.endpoint;
+
+    cfg.stream = $("stream").checked;
+    cfg.remember = $("remember").checked;
+
+    if (!cfg.endpoint) {
+        cfg.endpoint = DEFAULTS.endpoint;
+    }
+
+    if (!cfg.model) {
+        cfg.model = DEFAULTS.model;
+    }
+
+    try {
+        if (cfg.extra) JSON.parse(cfg.extra);
+        if (cfg.headers) JSON.parse(cfg.headers);
+    } catch (error) {
+        alert("Extra JSON is invalid: " + error.message);
+        return;
+    }
+
+    localStorage.setItem("leo-settings", JSON.stringify(cfg));
+
+    persist();
+
+    $("modelLabel").textContent =
+        cfg.model + " · OpenAI-compatible";
+
+    setStatus("Settings saved");
+    closeSettings();
+}
+
+/* API request messages */
+function requestMessages(chat = current()) {
+    if (!chat) return [];
+
+    const prefix = (cfg.promptPrefix || "").trim();
+
+    const messages = chat.messages.map(message => {
+        let content = message.content;
+
+        if (message.role === "user" && prefix) {
+            if (typeof content === "string") {
+                content = prefix + "\n\n" + content;
+            } else if (Array.isArray(content)) {
+                // Preserve image and file attachment parts.
+                content = [
+                    {
+                        type: "text",
+                        text: prefix
+                    },
+                    ...content
+                ];
+            }
+        }
+
+        return {
+            role: message.role,
+            content
+        };
+    });
+
+    if (cfg.system) {
+        messages.unshift({
+            role: "system",
+            content: cfg.system
+        });
+    }
+
+    return messages;
+}
+/* Attachments */
+
+function renderAttachments() {
+    const box = $("attachmentList");
+    box.replaceChildren();
+
+    pendingAttachments.forEach((attachment, index) => {
+        const chip = document.createElement("span");
+
+        chip.className = "attachment-chip";
+
+        chip.textContent =
+            (attachment.kind === "image" ? "🖼 " : "📄 ") +
+            attachment.name;
+
+        const remove = document.createElement("button");
+
+        remove.textContent = "×";
+        remove.title = "Remove attachment";
+
+        remove.onclick = () => {
+            pendingAttachments.splice(index, 1);
+            renderAttachments();
+        };
+
+        chip.append(remove);
+        box.append(chip);
+    });
+}
+
+async function addFiles(files) {
+    for (const file of files) {
+        try {
+            if (file.type.startsWith("image/")) {
+                if (file.size > 12 * 1024 * 1024) {
+                    throw Error("Image exceeds 12 MB");
+                }
+
+                const base64 = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+
+                    reader.onload = () => {
+                        const bytes = new Uint8Array(reader.result);
+                        let binary = "";
+
+                        const step = 0x8000;
+
+                        for (let i = 0; i < bytes.length; i += step) {
+                            binary += String.fromCharCode(
+                                ...bytes.subarray(i, i + step)
+                            );
+                        }
+
+                        resolve(btoa(binary));
+                    };
+
+                    reader.onerror = reject;
+                    reader.readAsArrayBuffer(file);
+                });
+
+                const mime = file.type || "image/png";
+
+                const data =
+                    "data:" + mime + ";base64," + base64;
+
+                pendingAttachments.push({
+                    kind: "image",
+                    name: file.name,
+                    mime,
+                    data
+                });
+
+            } else {
+                if (file.size > 2 * 1024 * 1024) {
+                    throw Error("Text file exceeds 2 MB");
+                }
+
+                const allowed =
+                    /\.(txt|md|json|csv|xml|html|py|js|ts|java|c|cpp|h|log|yaml|yml|toml|ini|sql|sh|bat|ps1)$/i;
+
+                if (!allowed.test(file.name)) {
+                    throw Error(
+                        "Unsupported file type. Attach images or readable text/code files."
+                    );
+                }
+
+                const text = await file.text();
+
+                pendingAttachments.push({
+                    kind: "text",
+                    name: file.name,
+                    text
+                });
+            }
+
+        } catch (error) {
+            alert(file.name + ": " + error.message);
+        }
+    }
+
+    renderAttachments();
+}
+
+/* Sending */
+
+async function send(options = {}) {
+    if (busy) return;
+
+    const reuseExisting = !!options.reuseExisting;
+
+    let chat = reuseExisting
+        ? chats.find(item => item.id === options.chatId)
+        : current();
+
+    if (!chat) return;
+
+    let userMessage;
+
+    if (reuseExisting) {
+        userMessage = chat.messages[options.messagePosition];
+
+        if (!userMessage || userMessage.role !== "user") {
+            setStatus("Could not find original prompt");
+            return;
+        }
+
+    } else {
+        const prompt = $("input").value.trim();
+
+        if (!prompt && !pendingAttachments.length) {
+            return;
+        }
+
+        if (!cfg.endpoint) {
+            openSettings();
+            return;
+        }
+
+        const attachmentSnapshot = pendingAttachments.slice();
+
+        userMessage = {
+            role: "user",
+
+            content: makeUserContent(
+                prompt || "Please inspect the attached file(s).",
+                attachmentSnapshot
+            ),
+
+            attachments: attachmentSnapshot.map(attachment => ({
+                kind: attachment.kind,
+                name: attachment.name,
+                data: attachment.kind === "image"
+                    ? attachment.data
+                    : undefined,
+                text: attachment.kind === "text"
+                    ? attachment.text
+                    : undefined
+            }))
+        };
+
+        chat.messages.push(userMessage);
+
+        if (chat.title === "New chat") {
+            chat.title = (
+                prompt ||
+                attachmentSnapshot.map(a => a.name).join(", ")
+            ).slice(0, 48);
+        }
+
+        $("input").value = "";
+        $("input").style.height = "";
+
+        pendingAttachments = [];
+        renderAttachments();
+
+        renderHistory();
+    }
+
+    /*
+     * Always request against the intended chat.
+     * Do not depend on whichever chat happens to be active.
+     */
+
+    const originalActiveId = activeId;
+
+    activeId = chat.id;
+
+    renderChat();
+
+    const assistantMessage = {
+        role: "assistant",
+        content: ""
+    };
+
+    chat.messages.push(assistantMessage);
+
+    const target = drawMessage(assistantMessage);
+
+    busy = true;
+    $("send").disabled = true;
+
+    setStatus("Generating…");
+
+    try {
+        let extra = {};
+        let headers = {};
+
+        if (cfg.extra) {
+            extra = JSON.parse(cfg.extra);
+        }
+
+        if (cfg.headers) {
+            headers = JSON.parse(cfg.headers);
+        }
+
+        const body = {
+            model: cfg.model,
+            messages: requestMessages(chat),
+            ...extra
+        };
+
+        if (cfg.temperature !== "") {
+            body.temperature = Number(cfg.temperature);
+        }
+
+        if (cfg.maxTokens !== "") {
+            body.max_tokens = Number(cfg.maxTokens);
+        }
+
+        if (cfg.stream) {
+            body.stream = true;
+        }
+
+        const key = cfg.key || "";
+
+        const providers = (
+            cfg.providers || cfg.endpoint || DEFAULTS.endpoint
+        )
+            .split(/[\r\n,]+/)
+            .map(value => value.trim().replace(/\/+$/, ""))
+            .filter(Boolean);
+
+        if (!providers.length) {
+            providers.push(DEFAULTS.endpoint);
+        }
+
+        let response = null;
+        const failures = [];
+
+        /* Provider fallback */
+
+        for (let i = 0; i < providers.length; i++) {
+            try {
+                const candidate = await fetch(
+                    providers[i] + "/chat/completions",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json",
+
+                            ...(key
+                                ? { Authorization: "Bearer " + key }
+                                : {}),
+
+                            ...headers
+                        },
+
+                        body: JSON.stringify(body)
+                    }
+                );
+
+                if (candidate.ok) {
+                    response = candidate;
+                    break;
+                }
+
+                const detail = await candidate.text();
+
+                failures.push(
+                    providers[i] + " → HTTP " + candidate.status
+                );
+
+                if (
+                    candidate.status === 429 ||
+                    candidate.status === 502 ||
+                    candidate.status === 503 ||
+                    candidate.status === 504
+                ) {
+                    if (i < providers.length - 1) {
+                        setStatus("Provider unavailable; trying next…");
+                        continue;
+                    }
+                }
+
+                throw Error(
+                    "HTTP " + candidate.status + ": " +
+                    detail.slice(0, 500)
+                );
+
+            } catch (error) {
+                failures.push(
+                    providers[i] + " → " + error.message
+                );
+
+                if (i < providers.length - 1) {
+                    setStatus("Provider connection failed; trying next…");
+                    continue;
+                }
+
+                throw Error(failures.join("\n"));
+            }
+        }
+
+        if (!response) {
+            throw Error("All providers failed: " + failures.join(" | "));
+        }
+
+        let answer = "";
+
+        const contentType =
+            (response.headers.get("content-type") || "").toLowerCase();
+
+        /* Streaming */
+
+        if (contentType.includes("text/event-stream")) {
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+
+            let buffer = "";
+
+            const consumeLine = line => {
+                if (!line.startsWith("data:")) return;
+
+                const data = line.slice(5).trim();
+
+                if (!data || data === "[DONE]") return;
+
+                try {
+                    const json = JSON.parse(data);
+                    const choice = json.choices?.[0];
+                    const delta = choice?.delta?.content;
+
+                    if (typeof delta === "string") {
+                        answer += delta;
+                        target.textContent = answer;
+
+                    } else if (Array.isArray(delta)) {
+                        answer += delta
+                            .map(part => part.text || "")
+                            .join("");
+
+                        target.textContent = answer;
+
+                    } else if (
+                        typeof choice?.message?.content === "string"
+                    ) {
+                        answer += choice.message.content;
+                        target.textContent = answer;
+                    }
+
+                } catch (error) {
+                    console.warn("Ignoring malformed SSE event", error);
+                }
+            };
+
+            while (true) {
+                const { done, value } = await reader.read();
+
+                if (done) break;
+
+                buffer += decoder.decode(value, { stream: true });
+
+                const lines = buffer.split(/\r?\n/);
+
+                buffer = lines.pop() || "";
+
+                for (const line of lines) {
+                    consumeLine(line);
+                }
+            }
+
+            if (buffer.trim()) {
+                consumeLine(buffer.trim());
+            }
+
+        } else {
+            const data = await response.json();
+
+            answer = data.choices?.[0]?.message?.content;
+
+            if (Array.isArray(answer)) {
+                answer = answer
+                    .map(part => part.text || "")
+                    .join("");
+            }
+
+            answer = answer || "";
+            target.textContent = answer;
+        }
+
+        if (!answer.trim()) {
+            throw Error("The API returned an empty message");
+        }
+
+        assistantMessage.content = answer;
+
+        persist();
+
+        setStatus("Reply received");
+
+    } catch (error) {
+        assistantMessage.content =
+            "Request failed: " + error.message +
+            "\n\nCheck endpoint, API key, CORS, and whether the selected model supports image input.";
+
+        target.textContent = assistantMessage.content;
+
+        setStatus("Request failed");
+        console.error(error);
+
+    } finally {
+        busy = false;
+        $("send").disabled = false;
+
+        persist();
+
+        /*
+         * Restore the original active chat.
+         * This prevents rerunning an older conversation from
+         * accidentally switching the interface permanently.
+         */
+
+        activeId = originalActiveId;
+
+        renderHistory();
+        renderChat();
+
+        $("messages").scrollTop = $("messages").scrollHeight;
+    }
+}
+
+/* Export / import */
+
+function exportChats() {
+    const blob = new Blob(
+        [
+            JSON.stringify({
+                format: "leo-custom-chat",
+                version: 1,
+                settings: {
+                    ...cfg,
+                    key: undefined
+                },
+                chats
+            }, null, 2)
+        ],
+        {
+            type: "application/json"
+        }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "leo-chat-export.json";
+    link.click();
+
+    URL.revokeObjectURL(url);
+}
+
+async function importChats(file) {
+    try {
+        const data = JSON.parse(await file.text());
+
+        if (!Array.isArray(data.chats)) {
+            throw Error("Invalid export file");
+        }
+
+        chats = data.chats.filter(
+            chat => chat && Array.isArray(chat.messages)
+        );
+
+        if (!chats.length) {
+            makeChat();
+            return;
+        }
+
+        activeId = chats[0].id;
+
+        persist();
+        renderHistory();
+        renderChat();
+
+        setStatus("Chats imported");
+
+    } catch (error) {
+        alert("Import failed: " + error.message);
+    }
+}
+
+/* Event listeners */
+
+$("newchat").onclick = () => {
+    if (busy) {
+        setStatus("Wait for the current response to finish");
+        return;
+    }
+
+    makeChat();
+};
+
+$("attach").onclick = () => $("uploads").click();
+
+$("uploads").onchange = event => {
+    addFiles(event.target.files);
+    event.target.value = "";
+};
+
+$("send").onclick = () => send();
+
+$("input").addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        send();
+    }
+});
+
+$("input").addEventListener("input", event => {
+    event.target.style.height = "auto";
+
+    event.target.style.height =
+        Math.min(event.target.scrollHeight, 180) + "px";
+});
+
+$("settingsBtn").onclick = openSettings;
+$("topSettings").onclick = openSettings;
+
+$("closeSettings").onclick = closeSettings;
+$("saveSettings").onclick = saveSettings;
+
+$("resetSettings").onclick = () => {
+    cfg = { ...DEFAULTS };
+    fillSettings();
+};
+
+$("clear").onclick = () => {
+    if (busy) {
+        setStatus("Wait for the current response to finish");
+        return;
+    }
+
+    const chat = current();
+
+    if (chat) {
+        chat.messages = [];
+        chat.title = "New chat";
+
+        persist();
+        renderHistory();
+        renderChat();
+    }
+};
+
+$("export").onclick = exportChats;
+
+$("import").onclick = () => $("file").click();
+
+$("file").onchange = event => {
+    if (event.target.files[0]) {
+        importChats(event.target.files[0]);
+    }
+
+    event.target.value = "";
+};
+
+$("menu").onclick = () => {
+    document.body.classList.toggle("nav");
+};
+
+$("settings").onclick = event => {
+    if (event.target === $("settings")) {
+        closeSettings();
+    }
+};
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+        closeSettings();
+        document.body.classList.remove("nav");
+    }
+});
+
+load();
+</script>
+
+</body>
+</html>
