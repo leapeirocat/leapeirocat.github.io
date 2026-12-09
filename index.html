@@ -1,7 +1,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e14">
 <title>Leo — Custom Chat</title>
 
@@ -158,6 +158,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
  .field.full{grid-column:auto}
  .dialog{padding:17px}
  .dialog-actions{flex-wrap:wrap}
+}
+@media(pointer:coarse){
+  input,textarea,select,.composer textarea,.field input,.field textarea,.field select,.msg-editor{font-size:16px!important}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
@@ -526,8 +529,8 @@ async function requestWithFallback(providers,body,key,headers){
 const MYIMG={base:"https://api.myimg.ai/api",website:"myimg",refPage:"/ai-image-generator",pollMs:3000,maxPolls:80,timeoutMs:30000,creditFloor:6};
 const MAX_TOOL_ROUNDS=4;
 const IMAGE_TOOLS=[
-  {type:"function",function:{name:"txt2img",description:"Generate an image from a text description. Use when the user asks to create, draw, or make a picture. NSFW is allowed.",parameters:{type:"object",properties:{prompt:{type:"string",description:"Detailed description of the image to generate"},width:{type:"integer",enum:[512,768,1024]},height:{type:"integer",enum:[512,768,1024]}},required:["prompt"]}}},
-  {type:"function",function:{name:"img2img",description:"Restyle an image from this conversation (uploaded by the user or generated earlier) and return the new image. Use when the user asks to transform, restyle, or convert a picture. NSFW is allowed.",parameters:{type:"object",properties:{prompt:{type:"string",description:"What to change in the image, e.g. 'turn it into a watercolor painting'"},image_number:{type:"integer",description:"1-based index of the image in the conversation, oldest first. Omit for the most recent image."}},required:["prompt"]}}}
+  {type:"function",function:{name:"txt2img",description:"Generate an image from a text description. Use when the user asks to create, draw, or make a picture.",parameters:{type:"object",properties:{prompt:{type:"string",description:"Detailed description of the image to generate"},width:{type:"integer",enum:[512,768,1024]},height:{type:"integer",enum:[512,768,1024]}},required:["prompt"]}}},
+  {type:"function",function:{name:"img2img",description:"Restyle an image from this conversation (uploaded by the user or generated earlier) and return the new image. Use when the user asks to transform, restyle, or convert a picture.",parameters:{type:"object",properties:{prompt:{type:"string",description:"What to change in the image, e.g. 'turn it into a watercolor painting'"},image_number:{type:"integer",description:"1-based index of the image in the conversation, oldest first. Omit for the most recent image."}},required:["prompt"]}}}
 ];
 
 // account/detail returns the balance as result.credits (a number).
@@ -834,6 +837,9 @@ $("file").onchange=e=>{if(e.target.files[0])importChats(e.target.files[0]);e.tar
 $("menu").onclick=()=>document.body.classList.toggle("nav");
 $("settings").onclick=e=>{if(e.target===$("settings"))closeSettings()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSettings();document.body.classList.remove("nav")}});
+// iOS Safari ignores the viewport tag for pinch zoom, so block the gestures directly.
+["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 load();
 </script>
 </body>
