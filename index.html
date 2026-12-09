@@ -1,2003 +1,598 @@
-
-<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Leo Custom Chat</title>
+<meta name="theme-color" content="#0b0e14">
+<title>Leo — Custom Chat</title>
 
+<!-- Markdown + safe rendering + syntax highlighting -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
 <style>
-:root {
-    --bg: #111318;
-    --panel: #191c23;
-    --panel2: #222630;
-    --border: #303541;
-    --text: #e9edf4;
-    --muted: #9ba4b4;
-    --accent: #77aaff;
-    --user: #293b57;
-    --assistant: #1b2029;
-    --danger: #ff7777;
-    --radius: 15px;
-
-    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-    color-scheme: dark;
-}
-
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    height: 100dvh;
-}
-
-button, input, textarea, select {
-    font: inherit;
-    color: inherit;
-}
-
-button {
-    cursor: pointer;
-}
-
-#app {
-    height: 100%;
-    display: flex;
-    overflow: hidden;
-}
-
-/* Sidebar */
-
-#sidebar {
-    width: 270px;
-    flex-shrink: 0;
-    background: var(--panel);
-    border-right: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    padding: 14px;
-    gap: 10px;
-}
-
-.brand {
-    font-size: 17px;
-    font-weight: 750;
-    padding: 8px 6px;
-}
-
-.row {
-    display: flex;
-    gap: 8px;
-}
-
-.btn {
-    background: var(--panel2);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 9px 12px;
-    transition: background .15s, border-color .15s, transform .12s;
-}
-
-.btn:hover {
-    border-color: var(--accent);
-}
-
-.btn:active {
-    transform: scale(.97);
-}
-
-.primary {
-    background: var(--accent);
-    color: #101722;
-    border: 0;
-    font-weight: 700;
-}
-
-.history {
-    overflow: auto;
-    flex: 1;
-}
-
-.chat-item {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    padding: 10px;
-    border-radius: 9px;
-    color: var(--muted);
-    cursor: pointer;
-    min-width: 0;
-}
-
-.chat-item.active,
-.chat-item:hover {
-    background: var(--panel2);
-    color: var(--text);
-}
-
-.chat-title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    flex: 1;
-}
-
-.iconbtn {
-    background: transparent;
-    border: 0;
-    color: var(--muted);
-    padding: 4px;
-}
-
-.sidebar-bottom {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-}
-
-.status {
-    font-size: 12px;
-    color: var(--muted);
-    padding: 5px;
-}
-
-/* Main layout */
-
-#main {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.topbar {
-    height: 60px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0 20px;
-    border-bottom: 1px solid var(--border);
-    background: var(--panel);
-}
-
-.topbar .modelname {
-    font-weight: 650;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    flex: 1;
-}
-
-.messages {
-    flex: 1;
-    overflow: auto;
-    padding: 26px max(20px, calc((100% - 900px) / 2));
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    scroll-behavior: auto;
-}
-
-.welcome {
-    margin: auto;
-    text-align: center;
-    color: var(--muted);
-    max-width: 520px;
-}
-
-.welcome h1 {
-    color: var(--text);
-    font-size: 28px;
-}
-
-/* Messages */
-
-.msg {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    max-width: 100%;
-    animation: messageIn .15s ease-out;
-}
-
-@keyframes messageIn {
-    from {
-        opacity: 0;
-        transform: translateY(5px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.msg.user {
-    align-items: flex-end;
-}
-
-.msg.assistant {
-    align-items: flex-start;
-}
-
-.bubble {
-    max-width: min(780px, 94%);
-    padding: 13px 16px;
-    border-radius: var(--radius);
-    line-height: 1.65;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.user .bubble {
-    background: var(--user);
-    border-bottom-right-radius: 4px;
-}
-
-.assistant .bubble {
-    background: var(--assistant);
-    border: 1px solid var(--border);
-    border-bottom-left-radius: 4px;
-}
-
-.bubble pre {
-    overflow: auto;
-    background: #10131a;
-    padding: 12px;
-    border-radius: 8px;
-}
-
-.bubble code {
-    font-family: ui-monospace, monospace;
-}
-
-.bubble img {
-    cursor: zoom-in;
-}
-
-/* Message toolbar */
-
-.msg-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    padding: 2px 4px;
-    opacity: .65;
-    transition: opacity .15s ease;
-}
-
-.msg:hover .msg-actions,
-.msg:focus-within .msg-actions {
-    opacity: 1;
-}
-
-.msg-actions button {
-    font-size: 11px;
-    padding: 5px 9px;
-    border: 1px solid transparent;
-    border-radius: 7px;
-    background: transparent;
-    color: var(--muted);
-    transition: .15s ease;
-}
-
-.msg-actions button:hover {
-    color: var(--text);
-    background: var(--panel2);
-    border-color: var(--border);
-}
-
-.msg-actions button.danger:hover {
-    color: var(--danger);
-    border-color: #773b43;
-    background: #351d24;
-}
-
-/* Inline editor */
-
-.msg-editor {
-    width: min(780px, 94%);
-    min-height: 120px;
-    margin-top: 8px;
-    padding: 13px;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text);
-    font: inherit;
-    line-height: 1.6;
-    resize: vertical;
-    outline: none;
-}
-
-.msg-editor:focus {
-    border-color: var(--accent);
-}
-
-.msg-edit-actions {
-    display: flex;
-    gap: 8px;
-    margin-top: 8px;
-}
-
-.msg-edit-actions button {
-    padding: 7px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--panel2);
-}
-
-.msg-edit-actions .save-edit {
-    background: var(--accent);
-    color: #101722;
-    border-color: transparent;
-    font-weight: 650;
-}
-
-/* Composer */
-
-.composer-wrap {
-    padding: 12px 20px 18px;
-    border-top: 1px solid var(--border);
-    background: var(--panel);
-}
-
-.composer {
-    max-width: 900px;
-    margin: auto;
-    display: flex;
-    gap: 10px;
-    align-items: flex-end;
-    background: var(--panel2);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 10px;
-    box-shadow: 0 8px 35px #0002;
-}
-
-.attachments {
-    max-width: 900px;
-    margin: 0 auto 8px;
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
-.attachment-chip {
-    font-size: 12px;
-    background: var(--panel2);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 6px 9px;
-    color: var(--muted);
-}
-
-.attachment-chip button {
-    background: none;
-    border: 0;
-    color: var(--text);
-    margin-left: 6px;
-}
-
-.composer textarea {
-    flex: 1;
-    resize: none;
-    min-height: 44px;
-    max-height: 180px;
-    background: transparent;
-    border: 0;
-    outline: 0;
-    padding: 10px;
-    line-height: 1.5;
-}
-
-.composer .send {
-    height: 42px;
-    min-width: 70px;
-}
-
-.send:disabled {
-    opacity: .5;
-    cursor: not-allowed;
-}
-
-.hint {
-    text-align: center;
-    color: var(--muted);
-    font-size: 11px;
-    margin-top: 8px;
-}
-
-/* Settings */
-
-#settings {
-    position: fixed;
-    inset: 0;
-    background: #0009;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 5;
-}
-
-#settings.open {
-    display: flex;
-}
-
-.dialog {
-    width: min(720px, 100%);
-    max-height: 90dvh;
-    overflow: auto;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 20px;
-}
-
-.dialog-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 14px;
-}
-
-.dialog h2 {
-    font-size: 20px;
-    margin: 0;
-}
-
-.fields {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 13px;
-}
-
-.field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.field.full {
-    grid-column: 1 / -1;
-}
-
-.field label {
-    font-size: 12px;
-    color: var(--muted);
-}
-
-.field input,
-.field textarea,
-.field select {
-    width: 100%;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 10px;
-    outline: none;
-}
-
-.field textarea {
-    min-height: 125px;
-    resize: vertical;
-}
-
-.field input:focus,
-.field textarea:focus {
-    border-color: var(--accent);
-}
-
-.checks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 18px;
-}
-
-.checks label {
-    display: flex;
-    gap: 7px;
-    align-items: center;
-    color: var(--text);
-}
-
-.dialog-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 16px;
-}
-
-.mobile-menu {
-    display: none;
-}
-
-/* Mobile */
-
-@media (max-width: 760px) {
-    #sidebar {
-        position: fixed;
-        z-index: 4;
-        inset: 0 auto 0 0;
-        width: min(85vw, 300px);
-        transform: translateX(-105%);
-        transition: transform .2s;
-        box-shadow: 0 0 30px #0007;
-    }
-
-    body.nav #sidebar {
-        transform: none;
-    }
-
-    body.nav:after {
-        content: "";
-        position: fixed;
-        inset: 0;
-        background: #0008;
-        z-index: 3;
-    }
-
-    .mobile-menu {
-        display: inline-block;
-    }
-
-    .topbar {
-        padding: 0 12px;
-    }
-
-    .messages {
-        padding: 16px 12px;
-    }
-
-    .bubble {
-        max-width: 94%;
-    }
-
-    .msg-actions {
-        opacity: 1;
-    }
-
-    .msg-editor {
-        width: 100%;
-    }
-
-    .composer-wrap {
-        padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
-    }
-
-    .fields {
-        grid-template-columns: 1fr;
-    }
-
-    .field.full {
-        grid-column: auto;
-    }
-}
+:root{
+  color-scheme:dark;
+  --bg:#0b0e14;--sidebar:#10141d;--surface:#151b26;--surface-2:#1c2432;
+  --surface-3:#242e3f;--border:#283347;--text:#edf2fb;--muted:#8996aa;
+  --accent:#8ab4ff;--accent-strong:#6598f5;--accent-soft:#1c3152;
+  --danger:#ff7e8b;--success:#65d6a3;--warning:#e9bd70;
+  --radius:16px;--shadow:0 18px 60px #0006;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#app{height:100dvh;display:flex;overflow:hidden}
+.sidebar{width:278px;flex:none;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:18px 14px 14px;gap:14px;z-index:10}
+.brand{display:flex;align-items:center;gap:10px;padding:5px 7px 12px;font-weight:760;letter-spacing:-.03em;font-size:16px}
+.brand-mark{width:30px;height:30px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(145deg,#9cc4ff,#6c8ff0);color:#101827;font-size:18px;box-shadow:0 5px 18px #6598f544}
+.btn{border:1px solid var(--border);background:var(--surface-2);border-radius:11px;padding:9px 12px;transition:.16s ease;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{background:var(--surface-3);border-color:#435572}
+.btn:active{transform:translateY(1px) scale(.985)}
+.btn.primary{background:var(--accent);border-color:transparent;color:#101827;font-weight:720}
+.btn.primary:hover{background:#a4c6ff}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{background:var(--surface-2);color:var(--text)}
+.btn.danger:hover{color:var(--danger);border-color:#78404a;background:#321e27}
+.new-chat{width:100%;justify-content:flex-start;padding:11px 13px}
+.section-label{font-size:10px;text-transform:uppercase;letter-spacing:.13em;color:#65738a;font-weight:750;padding:3px 9px}
+.history{overflow:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:3px}
+.chat-item{display:flex;align-items:center;gap:7px;padding:9px 10px;border:1px solid transparent;border-radius:10px;color:var(--muted);cursor:pointer;min-width:0}
+.chat-item:hover{background:var(--surface);color:var(--text)}
+.chat-item.active{background:var(--accent-soft);color:var(--text);border-color:#2b456c}
+.chat-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;font-size:13px}
+.chat-delete{opacity:0;font-size:17px;line-height:1;padding:2px 5px}
+.chat-item:hover .chat-delete,.chat-item:focus-within .chat-delete{opacity:1}
+.sidebar-footer{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.sidebar-footer .btn{font-size:12px}
+.status{font-size:11px;color:var(--muted);padding:0 5px;min-height:16px;overflow-wrap:anywhere}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.topbar{height:64px;flex:none;display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:1px solid var(--border);background:#10141ddd;backdrop-filter:blur(16px);z-index:2}
+.model-indicator{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 12px #65d6a366}
+.model-meta{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.model-label{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.model-subtitle{font-size:11px;color:var(--muted);margin-top:2px}
+.top-actions{display:flex;gap:7px}
+.top-actions .btn{font-size:12px}
+.mobile-menu{display:none}
+.messages{flex:1;overflow:auto;padding:30px max(22px,calc((100% - 920px)/2));scroll-behavior:smooth;display:flex;flex-direction:column;gap:22px}
+.welcome{margin:auto;text-align:center;max-width:570px;color:var(--muted);padding:30px 12px}
+.welcome-icon{width:58px;height:58px;margin:0 auto 20px;border-radius:19px;display:grid;place-items:center;background:linear-gradient(145deg,#243a5b,#19263c);border:1px solid #344e72;color:#b9d3ff;font-size:27px}
+.welcome h1{font-size:clamp(25px,4vw,35px);line-height:1.13;letter-spacing:-.045em;color:var(--text);margin:0 0 12px}
+.welcome p{font-size:14px;line-height:1.7;margin:0}
+.welcome-hints{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:24px}
+.welcome-hints span{border:1px solid var(--border);background:var(--surface);padding:8px 11px;border-radius:999px;font-size:11px;color:#aab7ca}
+.msg{display:flex;flex-direction:column;gap:7px;max-width:100%;animation:enter .18s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.msg.user{align-items:flex-end}
+.msg.assistant{align-items:flex-start}
+.msg-head{font-size:11px;color:var(--muted);padding:0 4px;display:flex;gap:8px;align-items:center}
+.msg-head strong{color:#cbd6e7;font-weight:650}
+.bubble{max-width:min(820px,96%);padding:14px 17px;border-radius:17px;line-height:1.72;overflow-wrap:anywhere;font-size:14px}
+.user .bubble{background:#1d3150;border:1px solid #2d496f;border-bottom-right-radius:5px}
+.assistant .bubble{background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:5px}
+.bubble p{margin:0 0 12px}.bubble p:last-child{margin-bottom:0}
+.bubble h1,.bubble h2,.bubble h3{line-height:1.25;letter-spacing:-.025em;margin:19px 0 9px}
+.bubble h1{font-size:22px}.bubble h2{font-size:18px}.bubble h3{font-size:15px}
+.bubble ul,.bubble ol{padding-left:23px;margin:8px 0}
+.bubble li{margin:4px 0}
+.bubble blockquote{border-left:3px solid var(--accent);margin:12px 0;padding:3px 0 3px 13px;color:#b8c4d5}
+.bubble a{color:#9dc2ff;text-decoration:underline;text-underline-offset:3px}
+.bubble table{border-collapse:collapse;display:block;overflow-x:auto;width:100%;font-size:12px}
+.bubble th,.bubble td{border:1px solid var(--border);padding:7px 10px;text-align:left}
+.bubble th{background:var(--surface-3)}
+.bubble :not(pre)>code{background:#0d121b;border:1px solid #29354a;border-radius:5px;padding:2px 5px;font: .9em ui-monospace,SFMono-Regular,Consolas,monospace;color:#c6dcff}
+.bubble pre{position:relative;margin:13px 0;background:#090d14!important;border:1px solid #263247;border-radius:12px;padding:38px 14px 14px;overflow:auto;max-width:100%}
+.bubble pre code{font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;text-shadow:none!important}
+.code-copy{position:absolute;right:8px;top:7px;font-size:10px;padding:5px 8px;border-radius:7px;background:#202a39;border:1px solid #35445c;color:#b8c6da}
+.bubble img{max-width:min(360px,100%);max-height:300px;border-radius:10px;display:block;margin-top:8px;cursor:zoom-in}
+.msg-actions{display:flex;flex-wrap:wrap;gap:4px;padding:0 4px;opacity:.62;transition:opacity .15s}
+.msg:hover .msg-actions,.msg:focus-within .msg-actions{opacity:1}
+.msg-actions button{font-size:11px;padding:5px 8px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--muted)}
+.msg-actions button:hover{color:var(--text);background:var(--surface-2);border-color:var(--border)}
+.msg-actions button.danger:hover{color:var(--danger);border-color:#78404a;background:#321e27}
+.msg-editor{width:min(820px,96%);min-height:130px;margin-top:8px;padding:12px;border:1px solid #405779;border-radius:12px;background:#0d121b;color:var(--text);font:inherit;line-height:1.6;resize:vertical}
+.msg-edit-actions{display:flex;gap:8px;margin-top:8px}
+.msg-edit-actions button{padding:7px 11px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);font-size:12px}
+.msg-edit-actions .save-edit{background:var(--accent);color:#101827;border-color:transparent;font-weight:700}
+.attachment-preview{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.attachment-preview .file-label{font-size:11px;color:#afbdd0;border:1px solid #3a4b65;background:#182438;padding:5px 8px;border-radius:7px}
+.composer-wrap{flex:none;padding:13px 22px 17px;border-top:1px solid var(--border);background:#10141ddd;backdrop-filter:blur(16px)}
+.composer-inner{max-width:920px;margin:auto}
+.attachments{display:flex;flex-wrap:wrap;gap:7px;margin:0 auto 8px}
+.attachment-chip{display:flex;align-items:center;gap:7px;font-size:11px;color:#bdc9da;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:6px 9px;max-width:230px}
+.attachment-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attachment-chip button{border:0;background:transparent;color:var(--muted);padding:0 2px}
+.composer{display:flex;align-items:flex-end;gap:8px;padding:9px;background:var(--surface);border:1px solid #35435a;border-radius:17px;box-shadow:0 10px 35px #0003;transition:border-color .15s}
+.composer:focus-within{border-color:#638bc8}
+.composer textarea{flex:1;min-width:0;max-height:190px;min-height:43px;resize:none;border:0;outline:0;background:transparent;padding:10px 8px;line-height:1.5;font-size:14px}
+.composer textarea::placeholder{color:#748198}
+.composer .send{height:42px;min-width:76px}
+.send:disabled{opacity:.45;cursor:not-allowed}
+.composer-tools{display:flex;gap:5px}
+.composer-tools .btn{height:42px;width:42px;padding:0;font-size:17px}
+.hint{text-align:center;color:#6f7d92;font-size:10px;margin-top:9px}
+#settings{position:fixed;inset:0;background:#05070bc9;backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:16px;z-index:30}
+#settings.open{display:flex}
+.dialog{width:min(760px,100%);max-height:91dvh;overflow:auto;background:var(--sidebar);border:1px solid #344158;border-radius:19px;padding:22px;box-shadow:var(--shadow)}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.dialog-head h2{font-size:19px;margin:0;letter-spacing:-.02em}
+.dialog-intro{font-size:12px;color:var(--muted);margin:-12px 0 18px;line-height:1.5}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:11px;color:#aab7ca;font-weight:650}
+.field small{font-size:10px;color:#78869b;line-height:1.5}
+.field input,.field textarea,.field select{width:100%;background:#0b1018;border:1px solid var(--border);border-radius:10px;padding:10px 11px;outline:none;font-size:12px}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent)}
+.field textarea{min-height:105px;resize:vertical;line-height:1.5}
+.checks{display:flex;gap:20px;flex-wrap:wrap;padding:4px 0}
+.checks label{display:flex;align-items:center;gap:8px;color:var(--text);font-size:12px}
+.checks input{accent-color:var(--accent)}
+.dialog-actions{display:flex;justify-content:space-between;gap:8px;margin-top:20px;padding-top:15px;border-top:1px solid var(--border)}
+.dialog-actions .right{display:flex;gap:8px}
+#file,#uploads{display:none}
+.toast{position:fixed;left:50%;bottom:105px;transform:translate(-50%,12px);opacity:0;pointer-events:none;background:#253247;border:1px solid #425777;color:#eaf1fc;border-radius:10px;padding:9px 13px;font-size:12px;z-index:50;transition:.2s;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.typing{display:inline-flex;gap:4px;padding:4px 2px}
+.typing i{width:5px;height:5px;background:#91a6c4;border-radius:50%;animation:pulse 1s infinite ease-in-out}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes pulse{0%,70%,100%{opacity:.3;transform:translateY(0)}35%{opacity:1;transform:translateY(-3px)}}
+@media(max-width:760px){
+ .sidebar{position:fixed;inset:0 auto 0 0;width:min(86vw,310px);transform:translateX(-105%);transition:transform .2s;box-shadow:var(--shadow)}
+ body.nav .sidebar{transform:none}
+ body.nav:after{content:"";position:fixed;inset:0;background:#0009;z-index:9}
+ .mobile-menu{display:inline-flex}
+ .topbar{height:58px;padding:0 12px}
+ .top-actions .desktop-only{display:none}
+ .messages{padding:18px 12px;gap:18px}
+ .bubble{max-width:97%;padding:12px 13px;font-size:13px}
+ .msg-actions{opacity:1}
+ .composer-wrap{padding:9px 9px calc(10px + env(safe-area-inset-bottom))}
+ .composer{gap:5px;padding:6px}
+ .composer .send{min-width:57px}
+ .composer-tools .btn{width:38px;height:40px}
+ .fields{grid-template-columns:1fr}
+ .field.full{grid-column:auto}
+ .dialog{padding:17px}
+ .dialog-actions{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
-
 <body>
 <div id="app">
-
-<aside id="sidebar">
-    <div class="brand">✦ Leo Custom Chat</div>
-
-    <button class="btn primary" id="newchat">＋ New chat</button>
-
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><span class="brand-mark">✦</span><span>Leo Custom Chat</span></div>
+    <button class="btn primary new-chat" id="newchat">＋ <span>New chat</span></button>
+    <div class="section-label">Your conversations</div>
     <div class="history" id="history"></div>
-
-    <div class="sidebar-bottom">
-        <button class="btn" id="export">Export</button>
-        <button class="btn" id="import">Import</button>
+    <div class="sidebar-footer">
+      <button class="btn" id="export">↥ Export</button>
+      <button class="btn" id="import">↧ Import</button>
     </div>
-
-    <button class="btn" id="settingsBtn">⚙ Settings</button>
-
+    <button class="btn" id="settingsBtn">⚙ <span>Settings</span></button>
     <div class="status" id="status">Ready</div>
-</aside>
+  </aside>
 
-<main id="main">
+  <main class="main">
+    <header class="topbar">
+      <button class="btn mobile-menu" id="menu" aria-label="Open menu">☰</button>
+      <div class="model-meta">
+        <span class="model-indicator"></span>
+        <div style="min-width:0">
+          <div class="model-label" id="modelLabel">automatic</div>
+          <div class="model-subtitle" id="providerLabel">OpenAI-compatible endpoint</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn desktop-only" id="clear">Clear chat</button>
+        <button class="btn" id="topSettings" aria-label="Settings">⚙</button>
+      </div>
+    </header>
 
-<header class="topbar">
-    <button class="btn mobile-menu" id="menu">☰</button>
+    <section class="messages" id="messages" aria-live="polite">
+      <div class="welcome">
+        <div class="welcome-icon">✦</div>
+        <h1>What’s on your mind?</h1>
+        <p>Your own multi-provider chat. Set an endpoint, choose a model, and start exploring.</p>
+        <div class="welcome-hints"><span>⌘ Enter to send</span><span>Markdown support</span><span>Code highlighting</span></div>
+      </div>
+    </section>
 
-    <div class="modelname" id="modelLabel">
-        automatic · OpenAI-compatible
+    <div class="composer-wrap">
+      <div class="composer-inner">
+        <div id="attachmentList" class="attachments"></div>
+        <div class="composer">
+          <input id="uploads" type="file" accept="image/*,.txt,.md,.json,.csv,.xml,.html,.py,.js,.ts,.java,.c,.cpp,.h,.log,.yaml,.yml,.toml,.ini,.sql,.sh,.bat,.ps1" multiple>
+          <div class="composer-tools">
+            <button class="btn" id="attach" title="Attach files" aria-label="Attach files">＋</button>
+          </div>
+          <textarea id="input" rows="1" placeholder="Message Leo… (Enter to send, Shift+Enter for newline)" aria-label="Message"></textarea>
+          <button class="btn primary send" id="send">Send ↗</button>
+        </div>
+        <div class="hint">Files stay in this browser. Avoid attaching secrets or sensitive personal data.</div>
+      </div>
     </div>
-
-    <button class="btn" id="clear">Clear</button>
-    <button class="btn" id="topSettings">⚙</button>
-</header>
-
-<section class="messages" id="messages">
-    <div class="welcome">
-        <h1>What would you like to explore?</h1>
-        <p>Configure your endpoint, model, and system prompt in Settings.</p>
-    </div>
-</section>
-
-<div class="composer-wrap">
-
-    <div id="attachmentList" class="attachments"></div>
-
-    <div class="composer">
-
-        <input
-            id="uploads"
-            type="file"
-            accept="image/*,.txt,.md,.json,.csv,.xml,.html,.py,.js,.ts,.java,.c,.cpp,.h,.log"
-            multiple
-            hidden
-        >
-
-        <button
-            class="btn"
-            id="attach"
-            title="Attach images or text files"
-        >＋</button>
-
-        <textarea
-            id="input"
-            rows="1"
-            placeholder="Message… (Enter to send, Shift+Enter for newline)"
-        ></textarea>
-
-        <button class="btn primary send" id="send">Send</button>
-    </div>
-
-    <div class="hint">
-        Attach images or text/code files. Your API key is stored only
-        in this browser's local storage.
-    </div>
-
-</div>
-</main>
+  </main>
 </div>
 
-<!-- Settings dialog -->
-
-<div id="settings">
-<div class="dialog">
-
+<div id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="dialog">
     <div class="dialog-head">
-        <h2>Chat settings</h2>
-        <button class="btn" id="closeSettings">✕</button>
+      <h2 id="settingsTitle">Chat settings</h2>
+      <button class="btn ghost" id="closeSettings" aria-label="Close settings">✕</button>
     </div>
-
+    <p class="dialog-intro">Configure your OpenAI-compatible providers and request options. Providers are attempted in order.</p>
     <div class="fields">
-
-        <div class="field full">
-            <label for="endpoint">
-                Provider base URLs (one per line; same API key/model)
-            </label>
-
-            <textarea
-                id="endpoint"
-                placeholder="https://provider-one.example/v1&#10;https://provider-two.example/v1"
-            ></textarea>
-
-            <small>
-                Requests try providers in order. HTTP 429 rate limits
-                automatically move to the next provider.
-            </small>
-        </div>
-
-        <div class="field">
-            <label for="key">API key</label>
-            <input
-                id="key"
-                type="password"
-                autocomplete="off"
-                placeholder="Your API key"
-            >
-        </div>
-
-        <div class="field">
-            <label for="model">Model ID</label>
-            <input id="model" placeholder="automatic">
-        </div>
-
-        <div class="field full">
-            <label for="system">System prompt</label>
-            <textarea
-                id="system"
-                placeholder="You are a helpful assistant…"
-            ></textarea>
-        </div>
-        <div class="field full">
-            <label for="promptPrefix">Prompt prefix (prepended to every user message)</label>
-            <textarea
-                id="promptPrefix"
-                placeholder="Example: Respond concisely. Use Markdown where appropriate."
-                style="min-height:90px"
-            ></textarea>
-            <small>
-                This text is automatically added before every prompt sent to the API.
-                It is not added to your visible chat history.
-            </small>
-        </div>
-        <div class="field">
-            <label for="temperature">Temperature (optional)</label>
-            <input
-                id="temperature"
-                type="number"
-                min="0"
-                max="2"
-                step="0.1"
-                placeholder="Server default"
-            >
-        </div>
-
-        <div class="field">
-            <label for="maxTokens">Max output tokens (optional)</label>
-            <input
-                id="maxTokens"
-                type="number"
-                min="1"
-                step="1"
-                placeholder="Server default"
-            >
-        </div>
-
-        <div class="field">
-            <label for="extra">Extra request body JSON</label>
-            <textarea id="extra" placeholder='{"top_p":0.9}'></textarea>
-        </div>
-
-        <div class="field">
-            <label for="headers">Extra headers JSON</label>
-            <textarea id="headers" placeholder='{"X-Custom-Header":"value"}'></textarea>
-        </div>
-
-        <div class="field full">
-            <div class="checks">
-                <label>
-                    <input id="stream" type="checkbox" checked>
-                    Stream responses
-                </label>
-
-                <label>
-                    <input id="remember" type="checkbox" checked>
-                    Save chats locally
-                </label>
-            </div>
-        </div>
-
+      <div class="field full">
+        <label for="endpoint">Provider base URLs — one per line</label>
+        <textarea id="endpoint" placeholder="https://provider-one.example/v1&#10;https://provider-two.example/v1"></textarea>
+        <small>Fallback is attempted for rate limits, server errors, and network failures. Every provider receives the same key and model.</small>
+      </div>
+      <div class="field"><label for="key">API key</label><input id="key" type="password" autocomplete="off" placeholder="API key"></div>
+      <div class="field"><label for="model">Model ID</label><input id="model" placeholder="automatic"></div>
+      <div class="field full"><label for="system">System prompt</label><textarea id="system" placeholder="You are a helpful assistant…"></textarea></div>
+      <div class="field full"><label for="promptPrefix">Prompt prefix</label><textarea id="promptPrefix" style="min-height:75px" placeholder="Prepended to every user message. Not shown in chat history."></textarea></div>
+      <div class="field"><label for="temperature">Temperature (optional)</label><input id="temperature" type="number" min="0" max="2" step=".1" placeholder="Server default"></div>
+      <div class="field"><label for="maxTokens">Max output tokens (optional)</label><input id="maxTokens" type="number" min="1" step="1" placeholder="Server default"></div>
+      <div class="field"><label for="extra">Extra request body JSON</label><textarea id="extra" placeholder='{"top_p":0.9}'></textarea></div>
+      <div class="field"><label for="headers">Extra headers JSON</label><textarea id="headers" placeholder='{"X-Custom-Header":"value"}'></textarea></div>
+      <div class="field full"><div class="checks">
+        <label><input id="stream" type="checkbox" checked> Stream responses</label>
+        <label><input id="remember" type="checkbox" checked> Save chats locally</label>
+      </div></div>
     </div>
-
     <div class="dialog-actions">
-        <button class="btn" id="resetSettings">Reset defaults</button>
-        <button class="btn primary" id="saveSettings">Save settings</button>
+      <button class="btn danger" id="resetSettings">Reset defaults</button>
+      <div class="right"><button class="btn" id="cancelSettings">Cancel</button><button class="btn primary" id="saveSettings">Save settings</button></div>
     </div>
-
+  </div>
 </div>
-</div>
+<input type="file" id="file" accept=".json,application/json">
+<div class="toast" id="toast"></div>
 
-<input type="file" id="file" accept=".json,application/json" hidden>
-
+<!-- Markdown-it and DOMPurify keep rich output readable while sanitizing HTML. -->
+<script src="https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-json.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-c.min.js"></script>
 <script>
 "use strict";
 
-/* Configuration */
-
 const DEFAULTS = {
-    endpoint: "https://leo-openai.duckdns.org/v1",
-    providers: "https://leo-openai.duckdns.org/v1",
-    model: "automatic",
-    system: "",
-    promptPrefix: "",
-    temperature: "",
-    maxTokens: "",
-    extra: "",
-    headers: "",
-    stream: true,
-    remember: true
+  endpoint:"https://leo-openai.duckdns.org/v1", providers:"https://leo-openai.duckdns.org/v1",
+  model:"automatic", system:"", promptPrefix:"", temperature:"", maxTokens:"",
+  extra:"", headers:"", stream:true, remember:true
 };
-
 const $ = id => document.getElementById(id);
+let cfg={...DEFAULTS}, chats=[], activeId=null, busy=false, pendingAttachments=[];
+let toastTimer;
+const md = window.markdownit ? window.markdownit({
+  html:false, linkify:true, breaks:true, typographer:true,
+  highlight:(code,lang)=>{
+    if(!window.Prism) return "";
+    const grammar=Prism.languages[lang] || Prism.languages.markup;
+    if(!grammar) return "";
+    try{return '<pre class="language-'+(Prism.languages[lang]?lang:'none')+'"><code>'+Prism.highlight(code,grammar,lang)+'</code></pre>';}
+    catch{return "";}
+  }
+}) : null;
 
-let cfg = { ...DEFAULTS };
-let chats = [];
-let activeId = null;
-let busy = false;
-let pendingAttachments = [];
-
-/* Utilities */
-
-function uid() {
-    return crypto.randomUUID
-        ? crypto.randomUUID()
-        : Date.now().toString(36) + Math.random().toString(36).slice(2);
+function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)}
+function current(){return chats.find(c=>c.id===activeId)}
+function setStatus(s){$("status").textContent=s}
+function notify(s){const t=$("toast");t.textContent=s;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2100)}
+function persist(){
+  try{
+    if(cfg.remember)localStorage.setItem("leo-chats",JSON.stringify(chats));
+    else localStorage.removeItem("leo-chats");
+  }catch(e){setStatus("Could not save chats: browser storage is full")}
 }
-
-function setStatus(text) {
-    $("status").textContent = text;
+function makeChat(){
+  const chat={id:uid(),title:"New chat",messages:[],created:Date.now()};
+  chats.unshift(chat);activeId=chat.id;persist();renderHistory();renderChat();
 }
-
-function current() {
-    return chats.find(chat => chat.id === activeId);
+function load(){
+  try{cfg={...DEFAULTS,...JSON.parse(localStorage.getItem("leo-settings")||"{}")}}catch{cfg={...DEFAULTS}}
+  try{chats=JSON.parse(localStorage.getItem("leo-chats")||"[]");if(!Array.isArray(chats))chats=[]}catch{chats=[]}
+  if(!chats.length)makeChat();
+  activeId=chats[0]?.id||null;fillSettings();updateModelLabels();renderHistory();renderChat();
 }
-
-function persist() {
-    if (cfg.remember) {
-        localStorage.setItem("leo-chats", JSON.stringify(chats));
-    } else {
-        localStorage.removeItem("leo-chats");
-    }
+function deleteChat(id){
+  if(busy){notify("Wait for the current response to finish");return}
+  chats=chats.filter(c=>c.id!==id);
+  if(!chats.length){makeChat();return}
+  if(activeId===id)activeId=chats[0].id;
+  persist();renderHistory();renderChat();
 }
-
-/* Chat management */
-
-function makeChat() {
-    const chat = {
-        id: uid(),
-        title: "New chat",
-        messages: [],
-        created: Date.now()
-    };
-
-    chats.unshift(chat);
-    activeId = chat.id;
-
-    persist();
-    renderHistory();
-    renderChat();
+function renderHistory(){
+  const box=$("history");box.replaceChildren();
+  for(const chat of chats){
+    const row=document.createElement("div");row.className="chat-item"+(chat.id===activeId?" active":"");row.tabIndex=0;
+    const title=document.createElement("span");title.className="chat-title";title.textContent=chat.title||"New chat";
+    const del=document.createElement("button");del.className="btn ghost chat-delete";del.textContent="×";del.title="Delete chat";del.setAttribute("aria-label","Delete chat");
+    del.onclick=e=>{e.stopPropagation();deleteChat(chat.id)};
+    row.append(title,del);
+    const activate=()=>{if(busy){notify("Wait for the current response to finish");return}activeId=chat.id;renderHistory();renderChat();document.body.classList.remove("nav")};
+    row.onclick=activate;row.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();activate()}};
+    box.append(row);
+  }
 }
-
-function load() {
-    try {
-        cfg = {
-            ...DEFAULTS,
-            ...JSON.parse(localStorage.getItem("leo-settings") || "{}")
-        };
-    } catch {}
-
-    try {
-        chats = JSON.parse(localStorage.getItem("leo-chats") || "[]");
-    } catch {
-        chats = [];
-    }
-
-    if (!chats.length) {
-        makeChat();
-    }
-
-    activeId = chats[0]?.id;
-
-    fillSettings();
-    renderHistory();
-    renderChat();
+function welcome(){
+  const el=document.createElement("div");el.className="welcome";
+  el.innerHTML='<div class="welcome-icon">✦</div><h1>What’s on your mind?</h1><p>Your own multi-provider chat. Set an endpoint, choose a model, and start exploring.</p><div class="welcome-hints"><span>Enter to send</span><span>Markdown support</span><span>Code highlighting</span></div>';
+  return el;
 }
-
-function deleteChat(id) {
-    if (busy) {
-        setStatus("Wait for the current response to finish");
-        return;
-    }
-
-    chats = chats.filter(chat => chat.id !== id);
-
-    if (!chats.length) {
-        makeChat();
-        return;
-    }
-
-    if (activeId === id) {
-        activeId = chats[0].id;
-    }
-
-    persist();
-    renderHistory();
-    renderChat();
+function renderChat(){
+  const box=$("messages");box.replaceChildren();const chat=current();
+  if(!chat||!chat.messages.length){box.append(welcome());return}
+  chat.messages.forEach(drawMessage);box.scrollTop=box.scrollHeight;
 }
-
-function renderHistory() {
-    const box = $("history");
-    box.replaceChildren();
-
-    for (const chat of chats) {
-        const row = document.createElement("div");
-
-        row.className =
-            "chat-item" + (chat.id === activeId ? " active" : "");
-
-        const title = document.createElement("span");
-        title.className = "chat-title";
-        title.textContent = chat.title || "New chat";
-
-        const del = document.createElement("button");
-        del.className = "iconbtn";
-        del.textContent = "×";
-        del.title = "Delete chat";
-
-        del.onclick = event => {
-            event.stopPropagation();
-            deleteChat(chat.id);
-        };
-
-        row.append(title, del);
-
-        row.onclick = () => {
-            if (busy) {
-                setStatus("Wait for the current response to finish");
-                return;
-            }
-
-            activeId = chat.id;
-
-            renderHistory();
-            renderChat();
-
-            document.body.classList.remove("nav");
-        };
-
-        box.append(row);
-    }
+function displayContent(content){
+  if(typeof content==="string")return content;
+  if(Array.isArray(content))return content.filter(p=>p.type==="text").map(p=>p.text||"").join("\n")||"[Image attachment]";
+  return "";
 }
-
-/* Rendering */
-
-function renderChat() {
-    const box = $("messages");
-    box.replaceChildren();
-
-    const chat = current();
-
-    if (!chat || !chat.messages.length) {
-        const welcome = document.createElement("div");
-
-        welcome.className = "welcome";
-        welcome.innerHTML =
-            "<h1>What would you like to explore?</h1>" +
-            "<p>Customize your model, prompt, and parameters in Settings.</p>";
-
-        box.append(welcome);
-        return;
+function renderMarkdown(target,text){
+  const raw=md?md.render(text||""):null;
+  if(raw&&window.DOMPurify)target.innerHTML=DOMPurify.sanitize(raw,{USE_PROFILES:{html:true}});
+  else target.textContent=text||"";
+  target.querySelectorAll("a").forEach(a=>{a.target="_blank";a.rel="noopener noreferrer"});
+  target.querySelectorAll("pre code").forEach(code=>{
+    if(window.Prism)Prism.highlightElement(code);
+    const pre=code.parentElement;
+    if(!pre.querySelector(".code-copy")){
+      const b=document.createElement("button");b.className="code-copy";b.textContent="Copy code";
+      b.onclick=async()=>{try{await navigator.clipboard.writeText(code.textContent);b.textContent="Copied";setTimeout(()=>b.textContent="Copy code",1200)}catch{notify("Clipboard permission denied")}};
+      pre.append(b);
     }
-
-    for (const message of chat.messages) {
-        drawMessage(message);
-    }
-
-    box.scrollTop = box.scrollHeight;
+  });
 }
-
-function drawMessage(message) {
-    const row = document.createElement("div");
-    row.className = "msg " + message.role;
-
-    const bubble = document.createElement("div");
-    bubble.className = "bubble";
-    bubble.textContent = displayContent(message.content) || "";
-
-    /* Display attachments */
-
-    if (
-        message.role === "user" &&
-        Array.isArray(message.attachments)
-    ) {
-        for (const attachment of message.attachments) {
-            const label = document.createElement("div");
-
-            label.style.cssText =
-                "font-size:12px;color:var(--muted);margin-top:8px";
-
-            label.textContent =
-                (attachment.kind === "image" ? "Image: " : "File: ") +
-                attachment.name;
-
-            bubble.append(label);
-
-            if (attachment.kind === "image" && attachment.data) {
-                const image = document.createElement("img");
-
-                image.src = attachment.data;
-                image.alt = attachment.name;
-
-                image.style.cssText =
-                    "display:block;max-width:min(300px,100%);" +
-                    "max-height:250px;border-radius:10px;margin-top:6px";
-
-                bubble.append(image);
-            }
-        }
-    }
-
-    row.append(bubble);
-
-    const actions = document.createElement("div");
-    actions.className = "msg-actions";
-
-    const chat = current();
-    const index = chat ? chat.messages.indexOf(message) : -1;
-
-    function addAction(label, title, callback, danger = false) {
-        const button = document.createElement("button");
-
-        button.textContent = label;
-        button.title = title;
-
-        if (danger) {
-            button.classList.add("danger");
-        }
-
-        button.onclick = callback;
-        actions.append(button);
-
-        return button;
-    }
-
-    /* Copy */
-
-    addAction("Copy", "Copy message text", async () => {
-        try {
-            await navigator.clipboard.writeText(
-                displayContent(message.content) || ""
-            );
-
-            setStatus("Message copied");
-        } catch {
-            setStatus("Copy failed: clipboard permission denied");
-        }
+function drawMessage(message){
+  const chat=current();const row=document.createElement("article");row.className="msg "+message.role;
+  const head=document.createElement("div");head.className="msg-head";head.innerHTML=message.role==="user"?"<strong>You</strong>":"<strong>Leo</strong>";
+  const bubble=document.createElement("div");bubble.className="bubble";
+  if(message.role==="assistant")renderMarkdown(bubble,displayContent(message.content));
+  else bubble.textContent=displayContent(message.content)||"";
+  if(message.role==="user"&&Array.isArray(message.attachments)&&message.attachments.length){
+    const previews=document.createElement("div");previews.className="attachment-preview";
+    message.attachments.forEach(a=>{
+      const label=document.createElement("span");label.className="file-label";label.textContent=(a.kind==="image"?"▧ ":"▤ ")+a.name;previews.append(label);
+      if(a.kind==="image"&&a.data){const img=document.createElement("img");img.src=a.data;img.alt=a.name;img.onclick=()=>window.open(a.data,"_blank","noopener");bubble.append(img)}
+    });bubble.append(previews);
+  }
+  row.append(head,bubble);
+  const actions=document.createElement("div");actions.className="msg-actions";
+  const index=chat?chat.messages.indexOf(message):-1;
+  const add=(label,title,fn,danger=false)=>{const b=document.createElement("button");b.textContent=label;b.title=title;if(danger)b.classList.add("danger");b.onclick=fn;actions.append(b)};
+  add("Copy","Copy message",async()=>{try{await navigator.clipboard.writeText(displayContent(message.content)||"");notify("Copied")}catch{notify("Clipboard permission denied")}});
+  if(message.role==="user"){
+    add("Edit","Edit prompt and regenerate",()=>{
+      if(row.querySelector(".msg-editor"))return;
+      const editor=document.createElement("textarea");editor.className="msg-editor";editor.value=displayContent(message.content)||"";
+      const controls=document.createElement("div");controls.className="msg-edit-actions";
+      const save=document.createElement("button");save.className="save-edit";save.textContent="Save & regenerate";
+      const cancel=document.createElement("button");cancel.textContent="Cancel";
+      controls.append(save,cancel);bubble.append(editor,controls);editor.focus();
+      save.onclick=()=>{
+        const text=editor.value.trim();if(!text&&!message.attachments?.length)return;
+        const pos=chat.messages.indexOf(message);
+        message.content=makeUserContent(text||"Please inspect the attached file(s).",message.attachments||[]);
+        chat.messages=chat.messages.slice(0,pos+1);persist();renderChat();rerunFromUser(chat,pos);
+      };cancel.onclick=renderChat;
     });
-
-    /* User message actions */
-
-    if (message.role === "user") {
-        addAction("Edit", "Edit prompt and regenerate", () => {
-            if (row.querySelector(".msg-editor")) return;
-
-            const editor = document.createElement("textarea");
-            editor.className = "msg-editor";
-            editor.value = displayContent(message.content) || "";
-
-            bubble.append(editor);
-
-            const controls = document.createElement("div");
-            controls.className = "msg-edit-actions";
-
-            const save = document.createElement("button");
-            save.className = "save-edit";
-            save.textContent = "Save & regenerate";
-
-            const cancel = document.createElement("button");
-            cancel.textContent = "Cancel";
-
-            controls.append(save, cancel);
-            bubble.append(controls);
-
-            save.onclick = () => {
-                const text = editor.value.trim();
-
-                if (!text && !message.attachments?.length) {
-                    return;
-                }
-
-                const position = chat.messages.indexOf(message);
-
-                message.content = makeUserContent(
-                    text || "Please inspect the attached file(s).",
-                    (message.attachments || []).map(attachment => ({
-                        ...attachment,
-                        data: attachment.kind === "image"
-                            ? attachment.data
-                            : undefined
-                    }))
-                );
-
-                /* Remove all messages after the edited prompt. */
-
-                chat.messages = chat.messages.slice(0, position + 1);
-
-                persist();
-                renderChat();
-
-                rerunFromUser(chat, position);
-            };
-
-            cancel.onclick = renderChat;
-        });
-
-    } else {
-        /* Assistant response editing */
-
-        addAction("Edit", "Edit this response", () => {
-            if (row.querySelector(".msg-editor")) return;
-
-            const editor = document.createElement("textarea");
-            editor.className = "msg-editor";
-            editor.value = displayContent(message.content) || "";
-
-            bubble.append(editor);
-
-            const controls = document.createElement("div");
-            controls.className = "msg-edit-actions";
-
-            const save = document.createElement("button");
-            save.className = "save-edit";
-            save.textContent = "Save";
-
-            const cancel = document.createElement("button");
-            cancel.textContent = "Cancel";
-
-            controls.append(save, cancel);
-            bubble.append(controls);
-
-            save.onclick = () => {
-                message.content = editor.value;
-
-                persist();
-                renderChat();
-
-                setStatus("Response edited");
-            };
-
-            cancel.onclick = renderChat;
-
-            editor.focus();
-        });
-
-        /* Rerun assistant response */
-
-        addAction("Rerun", "Regenerate this response", () => {
-            if (!chat || busy) return;
-
-            let userPosition = index - 1;
-
-            while (
-                userPosition >= 0 &&
-                chat.messages[userPosition].role !== "user"
-            ) {
-                userPosition--;
-            }
-
-            if (userPosition < 0) {
-                setStatus("No user prompt found");
-                return;
-            }
-
-            /*
-             * Keep the original user message.
-             * Remove only the assistant response and everything after it.
-             */
-
-            chat.messages = chat.messages.slice(0, userPosition + 1);
-
-            persist();
-
-            rerunFromUser(chat, userPosition);
-        });
-    }
-
-    /* Delete individual message */
-
-    addAction("Delete", "Delete this message", () => {
-        if (!chat || index < 0 || busy) {
-            setStatus("Wait for the current response to finish");
-            return;
-        }
-
-        chat.messages.splice(index, 1);
-
-        persist();
-        renderChat();
-
-        setStatus("Message deleted");
-    }, true);
-
-    row.append(actions);
-    $("messages").append(row);
-
-    return bubble;
-}
-
-/* Content helpers */
-
-function displayContent(content) {
-    if (typeof content === "string") {
-        return content;
-    }
-
-    if (Array.isArray(content)) {
-        return content
-            .filter(part => part.type === "text")
-            .map(part => part.text || "")
-            .join("\n") || "[Image attachment]";
-    }
-
-    return "";
-}
-
-function makeUserContent(text, attachments) {
-    if (!attachments.length) {
-        return text;
-    }
-
-    const parts = [{
-        type: "text",
-        text
-    }];
-
-    for (const attachment of attachments) {
-        if (attachment.kind === "image") {
-            parts.push({
-                type: "image_url",
-                image_url: {
-                    url: attachment.data
-                }
-            });
-        } else {
-            parts.push({
-                type: "text",
-                text:
-                    "\n\n[Attached file: " + attachment.name + "]\n" +
-                    attachment.text +
-                    "\n[End attached file]"
-            });
-        }
-    }
-
-    return parts;
-}
-
-/*
- * Rerun:
- * Does NOT add a duplicate user message.
- * Does NOT clear the original prompt.
- * Does NOT run through the composer.
- */
-
-async function rerunFromUser(chat, position) {
-    if (busy) return;
-
-    const user = chat.messages[position];
-
-    if (!user || user.role !== "user") {
-        setStatus("Invalid message position");
-        return;
-    }
-
-    /*
-     * send() will reuse this existing user message.
-     * The attachments remain attached to that message.
-     */
-
-    await send({
-        reuseExisting: true,
-        chatId: chat.id,
-        messagePosition: position
+  }else{
+    add("Edit","Edit response",()=>{
+      if(row.querySelector(".msg-editor"))return;
+      const editor=document.createElement("textarea");editor.className="msg-editor";editor.value=displayContent(message.content)||"";
+      const controls=document.createElement("div");controls.className="msg-edit-actions";
+      const save=document.createElement("button");save.className="save-edit";save.textContent="Save";
+      const cancel=document.createElement("button");cancel.textContent="Cancel";controls.append(save,cancel);bubble.append(editor,controls);editor.focus();
+      save.onclick=()=>{message.content=editor.value;persist();renderChat();notify("Response edited")};cancel.onclick=renderChat;
     });
-}
-
-/* Settings */
-
-function fillSettings() {
-    const providerText =
-        cfg.providers || cfg.endpoint || DEFAULTS.endpoint;
-
-    for (const id of [
-    "key",
-    "model",
-    "system",
-    "promptPrefix",
-    "temperature",
-    "maxTokens",
-    "extra",
-    "headers"
-    ]) {
-        $(id).value = cfg[id] ?? "";
-    }
-
-    $("endpoint").value = providerText;
-    $("stream").checked = !!cfg.stream;
-    $("remember").checked = !!cfg.remember;
-}
-
-function openSettings() {
-    $("settings").classList.add("open");
-    fillSettings();
-}
-
-function closeSettings() {
-    $("settings").classList.remove("open");
-}
-
-function saveSettings() {
-    for (const id of [
-    "key",
-    "model",
-    "system",
-    "promptPrefix",
-    "temperature",
-    "maxTokens",
-    "extra",
-    "headers"
-    ]) {
-        cfg[id] = $(id).value.trim();
-    }
-
-    cfg.providers = [
-        ...new Set(
-            $("endpoint").value
-                .split(/[\r\n,]+/)
-                .map(value => value.trim().replace(/\/+$/, ""))
-                .filter(Boolean)
-        )
-    ].join("\n");
-
-    cfg.endpoint =
-        cfg.providers.split("\n")[0] || DEFAULTS.endpoint;
-
-    cfg.stream = $("stream").checked;
-    cfg.remember = $("remember").checked;
-
-    if (!cfg.endpoint) {
-        cfg.endpoint = DEFAULTS.endpoint;
-    }
-
-    if (!cfg.model) {
-        cfg.model = DEFAULTS.model;
-    }
-
-    try {
-        if (cfg.extra) JSON.parse(cfg.extra);
-        if (cfg.headers) JSON.parse(cfg.headers);
-    } catch (error) {
-        alert("Extra JSON is invalid: " + error.message);
-        return;
-    }
-
-    localStorage.setItem("leo-settings", JSON.stringify(cfg));
-
-    persist();
-
-    $("modelLabel").textContent =
-        cfg.model + " · OpenAI-compatible";
-
-    setStatus("Settings saved");
-    closeSettings();
-}
-
-/* API request messages */
-function requestMessages(chat = current()) {
-    if (!chat) return [];
-
-    const prefix = (cfg.promptPrefix || "").trim();
-
-    const messages = chat.messages.map(message => {
-        let content = message.content;
-
-        if (message.role === "user" && prefix) {
-            if (typeof content === "string") {
-                content = prefix + "\n\n" + content;
-            } else if (Array.isArray(content)) {
-                // Preserve image and file attachment parts.
-                content = [
-                    {
-                        type: "text",
-                        text: prefix
-                    },
-                    ...content
-                ];
-            }
-        }
-
-        return {
-            role: message.role,
-            content
-        };
+    add("Rerun","Regenerate this response",()=>{
+      if(busy)return;let pos=index-1;while(pos>=0&&chat.messages[pos].role!=="user")pos--;
+      if(pos<0){notify("No user prompt found");return}
+      chat.messages=chat.messages.slice(0,pos+1);persist();rerunFromUser(chat,pos);
     });
-
-    if (cfg.system) {
-        messages.unshift({
-            role: "system",
-            content: cfg.system
-        });
-    }
-
-    return messages;
+  }
+  add("Delete","Delete message",()=>{if(busy){notify("Wait for generation to finish");return}chat.messages.splice(index,1);persist();renderChat();notify("Message deleted")},true);
+  row.append(actions);$("messages").append(row);return bubble;
 }
-/* Attachments */
-
-function renderAttachments() {
-    const box = $("attachmentList");
-    box.replaceChildren();
-
-    pendingAttachments.forEach((attachment, index) => {
-        const chip = document.createElement("span");
-
-        chip.className = "attachment-chip";
-
-        chip.textContent =
-            (attachment.kind === "image" ? "🖼 " : "📄 ") +
-            attachment.name;
-
-        const remove = document.createElement("button");
-
-        remove.textContent = "×";
-        remove.title = "Remove attachment";
-
-        remove.onclick = () => {
-            pendingAttachments.splice(index, 1);
-            renderAttachments();
-        };
-
-        chip.append(remove);
-        box.append(chip);
-    });
+function makeUserContent(text,attachments){
+  if(!attachments.length)return text;
+  const parts=[{type:"text",text}];
+  for(const a of attachments){
+    if(a.kind==="image")parts.push({type:"image_url",image_url:{url:a.data}});
+    else parts.push({type:"text",text:"\n\n[Attached file: "+a.name+"]\n"+a.text+"\n[End attached file]"});
+  }
+  return parts;
 }
-
-async function addFiles(files) {
-    for (const file of files) {
-        try {
-            if (file.type.startsWith("image/")) {
-                if (file.size > 12 * 1024 * 1024) {
-                    throw Error("Image exceeds 12 MB");
-                }
-
-                const base64 = await new Promise((resolve, reject) => {
-                    const reader = new FileReader();
-
-                    reader.onload = () => {
-                        const bytes = new Uint8Array(reader.result);
-                        let binary = "";
-
-                        const step = 0x8000;
-
-                        for (let i = 0; i < bytes.length; i += step) {
-                            binary += String.fromCharCode(
-                                ...bytes.subarray(i, i + step)
-                            );
-                        }
-
-                        resolve(btoa(binary));
-                    };
-
-                    reader.onerror = reject;
-                    reader.readAsArrayBuffer(file);
-                });
-
-                const mime = file.type || "image/png";
-
-                const data =
-                    "data:" + mime + ";base64," + base64;
-
-                pendingAttachments.push({
-                    kind: "image",
-                    name: file.name,
-                    mime,
-                    data
-                });
-
-            } else {
-                if (file.size > 2 * 1024 * 1024) {
-                    throw Error("Text file exceeds 2 MB");
-                }
-
-                const allowed =
-                    /\.(txt|md|json|csv|xml|html|py|js|ts|java|c|cpp|h|log|yaml|yml|toml|ini|sql|sh|bat|ps1)$/i;
-
-                if (!allowed.test(file.name)) {
-                    throw Error(
-                        "Unsupported file type. Attach images or readable text/code files."
-                    );
-                }
-
-                const text = await file.text();
-
-                pendingAttachments.push({
-                    kind: "text",
-                    name: file.name,
-                    text
-                });
-            }
-
-        } catch (error) {
-            alert(file.name + ": " + error.message);
-        }
+function requestMessages(chat){
+  const prefix=(cfg.promptPrefix||"").trim();
+  const messages=chat.messages.map(m=>{
+    let content=m.content;
+    if(m.role==="user"&&prefix){
+      if(typeof content==="string")content=prefix+"\n\n"+content;
+      else if(Array.isArray(content))content=[{type:"text",text:prefix},...content];
     }
-
-    renderAttachments();
+    return {role:m.role,content};
+  });
+  if(cfg.system)messages.unshift({role:"system",content:cfg.system});
+  return messages;
 }
+async function rerunFromUser(chat,position){if(busy)return;if(!chat.messages[position]||chat.messages[position].role!=="user")return;await send({reuseExisting:true,chatId:chat.id,messagePosition:position})}
 
-/* Sending */
-
-async function send(options = {}) {
-    if (busy) return;
-
-    const reuseExisting = !!options.reuseExisting;
-
-    let chat = reuseExisting
-        ? chats.find(item => item.id === options.chatId)
-        : current();
-
-    if (!chat) return;
-
-    let userMessage;
-
-    if (reuseExisting) {
-        userMessage = chat.messages[options.messagePosition];
-
-        if (!userMessage || userMessage.role !== "user") {
-            setStatus("Could not find original prompt");
-            return;
-        }
-
-    } else {
-        const prompt = $("input").value.trim();
-
-        if (!prompt && !pendingAttachments.length) {
-            return;
-        }
-
-        if (!cfg.endpoint) {
-            openSettings();
-            return;
-        }
-
-        const attachmentSnapshot = pendingAttachments.slice();
-
-        userMessage = {
-            role: "user",
-
-            content: makeUserContent(
-                prompt || "Please inspect the attached file(s).",
-                attachmentSnapshot
-            ),
-
-            attachments: attachmentSnapshot.map(attachment => ({
-                kind: attachment.kind,
-                name: attachment.name,
-                data: attachment.kind === "image"
-                    ? attachment.data
-                    : undefined,
-                text: attachment.kind === "text"
-                    ? attachment.text
-                    : undefined
-            }))
-        };
-
-        chat.messages.push(userMessage);
-
-        if (chat.title === "New chat") {
-            chat.title = (
-                prompt ||
-                attachmentSnapshot.map(a => a.name).join(", ")
-            ).slice(0, 48);
-        }
-
-        $("input").value = "";
-        $("input").style.height = "";
-
-        pendingAttachments = [];
-        renderAttachments();
-
-        renderHistory();
+function fillSettings(){
+  $("endpoint").value=cfg.providers||cfg.endpoint||DEFAULTS.endpoint;
+  ["key","model","system","promptPrefix","temperature","maxTokens","extra","headers"].forEach(id=>$(id).value=cfg[id]??"");
+  $("stream").checked=!!cfg.stream;$("remember").checked=!!cfg.remember;
+}
+function openSettings(){$("settings").classList.add("open");fillSettings()}
+function closeSettings(){$("settings").classList.remove("open")}
+function updateModelLabels(){
+  $("modelLabel").textContent=cfg.model||"automatic";
+  const count=(cfg.providers||cfg.endpoint||"").split(/[\r\n,]+/).filter(x=>x.trim()).length;
+  $("providerLabel").textContent=count>1?count+" providers · OpenAI-compatible":"OpenAI-compatible endpoint";
+}
+function saveSettings(){
+  for(const id of ["key","model","system","promptPrefix","temperature","maxTokens","extra","headers"])cfg[id]=$(id).value.trim();
+  cfg.providers=[...new Set($("endpoint").value.split(/[\r\n,]+/).map(x=>x.trim().replace(/\/+$/,"")).filter(Boolean))].join("\n");
+  cfg.endpoint=cfg.providers.split("\n")[0]||DEFAULTS.endpoint;
+  cfg.stream=$("stream").checked;cfg.remember=$("remember").checked;
+  if(!cfg.model)cfg.model=DEFAULTS.model;
+  try{if(cfg.extra)JSON.parse(cfg.extra);if(cfg.headers)JSON.parse(cfg.headers)}catch(e){alert("Invalid JSON: "+e.message);return}
+  if(cfg.temperature!==""&&(!Number.isFinite(Number(cfg.temperature))||Number(cfg.temperature)<0||Number(cfg.temperature)>2)){alert("Temperature must be between 0 and 2.");return}
+  if(cfg.maxTokens!==""&&(!Number.isInteger(Number(cfg.maxTokens))||Number(cfg.maxTokens)<1)){alert("Max output tokens must be a positive integer.");return}
+  localStorage.setItem("leo-settings",JSON.stringify(cfg));persist();updateModelLabels();setStatus("Settings saved");closeSettings();notify("Settings saved");
+}
+function renderAttachments(){
+  const box=$("attachmentList");box.replaceChildren();
+  pendingAttachments.forEach((a,i)=>{const chip=document.createElement("div");chip.className="attachment-chip";const name=document.createElement("span");name.textContent=(a.kind==="image"?"▧ ":"▤ ")+a.name;const x=document.createElement("button");x.textContent="×";x.title="Remove attachment";x.onclick=()=>{pendingAttachments.splice(i,1);renderAttachments()};chip.append(name,x);box.append(chip)});
+}
+async function addFiles(files){
+  for(const file of files){
+    try{
+      if(file.type.startsWith("image/")){
+        if(file.size>12*1024*1024)throw Error("Image exceeds 12 MB");
+        const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});
+        pendingAttachments.push({kind:"image",name:file.name,mime:file.type||"image/png",data});
+      }else{
+        if(file.size>12*1024*1024)throw Error("Text file exceeds 12 MB");
+        if(!/\.(txt|md|json|csv|xml|html|py|js|ts|java|c|cpp|h|log|yaml|yml|toml|ini|sql|sh|bat|ps1)$/i.test(file.name))throw Error("Unsupported file type");
+        pendingAttachments.push({kind:"text",name:file.name,text:await file.text()});
+      }
+    }catch(e){alert(file.name+": "+e.message)}
+  }renderAttachments();
+}
+function parseSSELine(line,onDelta){
+  if(!line.startsWith("data:"))return;
+  const data=line.slice(5).trim();if(!data||data==="[DONE]")return;
+  const json=JSON.parse(data),choice=json.choices?.[0],delta=choice?.delta?.content;
+  if(typeof delta==="string")onDelta(delta);
+  else if(Array.isArray(delta))onDelta(delta.map(p=>p.text||"").join(""));
+  else if(typeof choice?.message?.content==="string")onDelta(choice.message.content);
+}
+async function readStream(response,onDelta){
+  const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="";
+  while(true){
+    const {done,value}=await reader.read();if(done)break;
+    buffer+=decoder.decode(value,{stream:true});
+    const lines=buffer.split(/\r?\n/);buffer=lines.pop()||"";
+    for(const line of lines){try{parseSSELine(line,onDelta)}catch(e){console.warn("Skipped malformed SSE event",e)}}
+  }
+  buffer+=decoder.decode();if(buffer.trim()){try{parseSSELine(buffer.trim(),onDelta)}catch{}}
+}
+async function requestWithFallback(providers,body,key,headers){
+  const failures=[];
+  for(let i=0;i<providers.length;i++){
+    const url=providers[i]+"/chat/completions";
+    try{
+      const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",...(key?{Authorization:"Bearer "+key}:{}),...headers},body:JSON.stringify(body)});
+      if(res.ok)return res;
+      const detail=(await res.text()).slice(0,350);
+      failures.push(providers[i]+" → HTTP "+res.status);
+      const retryable=[408,425,429,500,502,503,504].includes(res.status);
+      if(retryable&&i<providers.length-1){setStatus("Provider unavailable — trying next…");continue}
+      throw Error("HTTP "+res.status+": "+detail);
+    }catch(e){
+      if(e.name==="AbortError")throw e;
+      const isHttp=/^HTTP \d+/.test(e.message);
+      if(isHttp)throw e;
+      failures.push(providers[i]+" → "+e.message);
+      if(i<providers.length-1){setStatus("Connection failed — trying next…");continue}
+      throw Error(failures.join("\n"));
     }
-
-    /*
-     * Always request against the intended chat.
-     * Do not depend on whichever chat happens to be active.
-     */
-
-    const originalActiveId = activeId;
-
-    activeId = chat.id;
-
-    renderChat();
-
-    const assistantMessage = {
-        role: "assistant",
-        content: ""
-    };
-
-    chat.messages.push(assistantMessage);
-
-    const target = drawMessage(assistantMessage);
-
-    busy = true;
-    $("send").disabled = true;
-
-    setStatus("Generating…");
-
-    try {
-        let extra = {};
-        let headers = {};
-
-        if (cfg.extra) {
-            extra = JSON.parse(cfg.extra);
-        }
-
-        if (cfg.headers) {
-            headers = JSON.parse(cfg.headers);
-        }
-
-        const body = {
-            model: cfg.model,
-            messages: requestMessages(chat),
-            ...extra
-        };
-
-        if (cfg.temperature !== "") {
-            body.temperature = Number(cfg.temperature);
-        }
-
-        if (cfg.maxTokens !== "") {
-            body.max_tokens = Number(cfg.maxTokens);
-        }
-
-        if (cfg.stream) {
-            body.stream = true;
-        }
-
-        const key = cfg.key || "";
-
-        const providers = (
-            cfg.providers || cfg.endpoint || DEFAULTS.endpoint
-        )
-            .split(/[\r\n,]+/)
-            .map(value => value.trim().replace(/\/+$/, ""))
-            .filter(Boolean);
-
-        if (!providers.length) {
-            providers.push(DEFAULTS.endpoint);
-        }
-
-        let response = null;
-        const failures = [];
-
-        /* Provider fallback */
-
-        for (let i = 0; i < providers.length; i++) {
-            try {
-                const candidate = await fetch(
-                    providers[i] + "/chat/completions",
-                    {
-                        method: "POST",
-
-                        headers: {
-                            "Content-Type": "application/json",
-
-                            ...(key
-                                ? { Authorization: "Bearer " + key }
-                                : {}),
-
-                            ...headers
-                        },
-
-                        body: JSON.stringify(body)
-                    }
-                );
-
-                if (candidate.ok) {
-                    response = candidate;
-                    break;
-                }
-
-                const detail = await candidate.text();
-
-                failures.push(
-                    providers[i] + " → HTTP " + candidate.status
-                );
-
-                if (
-                    candidate.status === 429 ||
-                    candidate.status === 502 ||
-                    candidate.status === 503 ||
-                    candidate.status === 504
-                ) {
-                    if (i < providers.length - 1) {
-                        setStatus("Provider unavailable; trying next…");
-                        continue;
-                    }
-                }
-
-                throw Error(
-                    "HTTP " + candidate.status + ": " +
-                    detail.slice(0, 500)
-                );
-
-            } catch (error) {
-                failures.push(
-                    providers[i] + " → " + error.message
-                );
-
-                if (i < providers.length - 1) {
-                    setStatus("Provider connection failed; trying next…");
-                    continue;
-                }
-
-                throw Error(failures.join("\n"));
-            }
-        }
-
-        if (!response) {
-            throw Error("All providers failed: " + failures.join(" | "));
-        }
-
-        let answer = "";
-
-        const contentType =
-            (response.headers.get("content-type") || "").toLowerCase();
-
-        /* Streaming */
-
-        if (contentType.includes("text/event-stream")) {
-            const reader = response.body.getReader();
-            const decoder = new TextDecoder();
-
-            let buffer = "";
-
-            const consumeLine = line => {
-                if (!line.startsWith("data:")) return;
-
-                const data = line.slice(5).trim();
-
-                if (!data || data === "[DONE]") return;
-
-                try {
-                    const json = JSON.parse(data);
-                    const choice = json.choices?.[0];
-                    const delta = choice?.delta?.content;
-
-                    if (typeof delta === "string") {
-                        answer += delta;
-                        target.textContent = answer;
-
-                    } else if (Array.isArray(delta)) {
-                        answer += delta
-                            .map(part => part.text || "")
-                            .join("");
-
-                        target.textContent = answer;
-
-                    } else if (
-                        typeof choice?.message?.content === "string"
-                    ) {
-                        answer += choice.message.content;
-                        target.textContent = answer;
-                    }
-
-                } catch (error) {
-                    console.warn("Ignoring malformed SSE event", error);
-                }
-            };
-
-            while (true) {
-                const { done, value } = await reader.read();
-
-                if (done) break;
-
-                buffer += decoder.decode(value, { stream: true });
-
-                const lines = buffer.split(/\r?\n/);
-
-                buffer = lines.pop() || "";
-
-                for (const line of lines) {
-                    consumeLine(line);
-                }
-            }
-
-            if (buffer.trim()) {
-                consumeLine(buffer.trim());
-            }
-
-        } else {
-            const data = await response.json();
-
-            answer = data.choices?.[0]?.message?.content;
-
-            if (Array.isArray(answer)) {
-                answer = answer
-                    .map(part => part.text || "")
-                    .join("");
-            }
-
-            answer = answer || "";
-            target.textContent = answer;
-        }
-
-        if (!answer.trim()) {
-            throw Error("The API returned an empty message");
-        }
-
-        assistantMessage.content = answer;
-
-        persist();
-
-        setStatus("Reply received");
-
-    } catch (error) {
-        assistantMessage.content =
-            "Request failed: " + error.message +
-            "\n\nCheck endpoint, API key, CORS, and whether the selected model supports image input.";
-
-        target.textContent = assistantMessage.content;
-
-        setStatus("Request failed");
-        console.error(error);
-
-    } finally {
-        busy = false;
-        $("send").disabled = false;
-
-        persist();
-
-        /*
-         * Restore the original active chat.
-         * This prevents rerunning an older conversation from
-         * accidentally switching the interface permanently.
-         */
-
-        activeId = originalActiveId;
-
-        renderHistory();
-        renderChat();
-
-        $("messages").scrollTop = $("messages").scrollHeight;
+  }
+  throw Error("All providers failed: "+failures.join(" | "));
+}
+async function send(options={}){
+  if(busy)return;
+  const reuse=!!options.reuseExisting;
+  const chat=reuse?chats.find(c=>c.id===options.chatId):current();if(!chat)return;
+  let userMessage;
+  if(reuse){
+    userMessage=chat.messages[options.messagePosition];
+    if(!userMessage||userMessage.role!=="user"){notify("Original prompt not found");return}
+  }else{
+    const prompt=$("input").value.trim();if(!prompt&&!pendingAttachments.length)return;
+    const snapshot=pendingAttachments.slice();
+    userMessage={role:"user",content:makeUserContent(prompt||"Please inspect the attached file(s).",snapshot),attachments:snapshot.map(a=>({...a}))};
+    chat.messages.push(userMessage);
+    if(chat.title==="New chat")chat.title=(prompt||snapshot.map(a=>a.name).join(", ")).slice(0,48);
+    $("input").value="";$("input").style.height="";pendingAttachments=[];renderAttachments();renderHistory();
+  }
+  const originalActiveId=activeId;activeId=chat.id;renderChat();
+  const assistant={role:"assistant",content:""};chat.messages.push(assistant);
+  const target=drawMessage(assistant);
+  target.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
+  busy=true;$("send").disabled=true;setStatus("Generating…");
+  try{
+    const extra=cfg.extra?JSON.parse(cfg.extra):{},headers=cfg.headers?JSON.parse(cfg.headers):{};
+    const body={...extra,model:cfg.model,messages:requestMessages(chat),stream:!!cfg.stream};
+    if(cfg.temperature!=="")body.temperature=Number(cfg.temperature);
+    if(cfg.maxTokens!=="")body.max_tokens=Number(cfg.maxTokens);
+    const providers=[...new Set((cfg.providers||cfg.endpoint||DEFAULTS.endpoint).split(/[\r\n,]+/).map(x=>x.trim().replace(/\/+$/,"")).filter(Boolean))];
+    if(!providers.length)throw Error("Add at least one provider URL in Settings.");
+    const response=await requestWithFallback(providers,body,cfg.key||"",headers);
+    let answer="";const type=(response.headers.get("content-type")||"").toLowerCase();
+    if(type.includes("text/event-stream")){
+      target.textContent="";
+      await readStream(response,delta=>{answer+=delta;target.textContent=answer;$("messages").scrollTop=$("messages").scrollHeight});
+    }else{
+      const data=await response.json();answer=data.choices?.[0]?.message?.content??"";
+      if(Array.isArray(answer))answer=answer.map(p=>p.text||"").join("");
+      if(typeof answer!=="string")answer=JSON.stringify(answer);
+      target.textContent=answer;
     }
+    if(!answer.trim())throw Error("The API returned an empty message.");
+    assistant.content=answer;persist();setStatus("Reply received");
+  }catch(e){
+    assistant.content="Request failed: "+e.message+"\n\nCheck your endpoint, API key, CORS configuration, and model compatibility.";
+    target.textContent=assistant.content;setStatus("Request failed");console.error(e);
+  }finally{
+    busy=false;$("send").disabled=false;persist();activeId=originalActiveId;renderHistory();renderChat();$("messages").scrollTop=$("messages").scrollHeight;
+  }
+}
+function exportChats(){
+  const blob=new Blob([JSON.stringify({format:"leo-custom-chat",version:2,settings:{...cfg,key:undefined},chats},null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="leo-chat-export.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function importChats(file){
+  try{
+    const data=JSON.parse(await file.text());if(!Array.isArray(data.chats))throw Error("Invalid export file");
+    const imported=data.chats.filter(c=>c&&typeof c.id==="string"&&Array.isArray(c.messages));
+    if(!imported.length)throw Error("No valid conversations found");
+    chats=imported;activeId=chats[0].id;persist();renderHistory();renderChat();notify("Chats imported");
+  }catch(e){alert("Import failed: "+e.message)}
 }
 
-/* Export / import */
-
-function exportChats() {
-    const blob = new Blob(
-        [
-            JSON.stringify({
-                format: "leo-custom-chat",
-                version: 1,
-                settings: {
-                    ...cfg,
-                    key: undefined
-                },
-                chats
-            }, null, 2)
-        ],
-        {
-            type: "application/json"
-        }
-    );
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = "leo-chat-export.json";
-    link.click();
-
-    URL.revokeObjectURL(url);
-}
-
-async function importChats(file) {
-    try {
-        const data = JSON.parse(await file.text());
-
-        if (!Array.isArray(data.chats)) {
-            throw Error("Invalid export file");
-        }
-
-        chats = data.chats.filter(
-            chat => chat && Array.isArray(chat.messages)
-        );
-
-        if (!chats.length) {
-            makeChat();
-            return;
-        }
-
-        activeId = chats[0].id;
-
-        persist();
-        renderHistory();
-        renderChat();
-
-        setStatus("Chats imported");
-
-    } catch (error) {
-        alert("Import failed: " + error.message);
-    }
-}
-
-/* Event listeners */
-
-$("newchat").onclick = () => {
-    if (busy) {
-        setStatus("Wait for the current response to finish");
-        return;
-    }
-
-    makeChat();
-};
-
-$("attach").onclick = () => $("uploads").click();
-
-$("uploads").onchange = event => {
-    addFiles(event.target.files);
-    event.target.value = "";
-};
-
-$("send").onclick = () => send();
-
-$("input").addEventListener("keydown", event => {
-    if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
-        send();
-    }
-});
-
-$("input").addEventListener("input", event => {
-    event.target.style.height = "auto";
-
-    event.target.style.height =
-        Math.min(event.target.scrollHeight, 180) + "px";
-});
-
-$("settingsBtn").onclick = openSettings;
-$("topSettings").onclick = openSettings;
-
-$("closeSettings").onclick = closeSettings;
-$("saveSettings").onclick = saveSettings;
-
-$("resetSettings").onclick = () => {
-    cfg = { ...DEFAULTS };
-    fillSettings();
-};
-
-$("clear").onclick = () => {
-    if (busy) {
-        setStatus("Wait for the current response to finish");
-        return;
-    }
-
-    const chat = current();
-
-    if (chat) {
-        chat.messages = [];
-        chat.title = "New chat";
-
-        persist();
-        renderHistory();
-        renderChat();
-    }
-};
-
-$("export").onclick = exportChats;
-
-$("import").onclick = () => $("file").click();
-
-$("file").onchange = event => {
-    if (event.target.files[0]) {
-        importChats(event.target.files[0]);
-    }
-
-    event.target.value = "";
-};
-
-$("menu").onclick = () => {
-    document.body.classList.toggle("nav");
-};
-
-$("settings").onclick = event => {
-    if (event.target === $("settings")) {
-        closeSettings();
-    }
-};
-
-document.addEventListener("keydown", event => {
-    if (event.key === "Escape") {
-        closeSettings();
-        document.body.classList.remove("nav");
-    }
-});
-
+$("newchat").onclick=()=>{if(busy)return notify("Wait for the current response to finish");makeChat();document.body.classList.remove("nav")};
+$("attach").onclick=()=>$("uploads").click();
+$("uploads").onchange=e=>{addFiles(e.target.files);e.target.value=""};
+$("send").onclick=()=>send();
+$("input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
+$("input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,190)+"px"});
+$("settingsBtn").onclick=$("topSettings").onclick=openSettings;
+$("closeSettings").onclick=$("cancelSettings").onclick=closeSettings;
+$("saveSettings").onclick=saveSettings;
+$("resetSettings").onclick=()=>{cfg={...DEFAULTS};fillSettings()};
+$("clear").onclick=()=>{if(busy)return notify("Wait for the current response to finish");const c=current();if(c){c.messages=[];c.title="New chat";persist();renderHistory();renderChat()}};
+$("export").onclick=exportChats;
+$("import").onclick=()=>$("file").click();
+$("file").onchange=e=>{if(e.target.files[0])importChats(e.target.files[0]);e.target.value=""};
+$("menu").onclick=()=>document.body.classList.toggle("nav");
+$("settings").onclick=e=>{if(e.target===$("settings"))closeSettings()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSettings();document.body.classList.remove("nav")}});
 load();
 </script>
-
 </body>
 </html>
