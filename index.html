@@ -1,7 +1,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e14">
 <title>Leo — Custom Chat</title>
 
@@ -17,22 +17,17 @@
   --radius:16px;--shadow:0 18px 60px #0006;
   font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
 }
-html, body {
-    touch-action: pan-x pan-y;
-    -ms-touch-action: pan-x pan-y;
-}
-* {
-    -webkit-tap-highlight-color: transparent;
-}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--text);overflow:hidden}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #app{height:100dvh;display:flex;overflow:hidden}
 .sidebar{width:278px;flex:none;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:18px 14px 14px;gap:14px;z-index:10}
-.brand{display:flex;align-items:center;gap:10px;padding:5px 7px 16px;font-weight:760;letter-spacing:-.03em;font-size:16px}
+.brand{display:flex;align-items:center;gap:10px;padding:5px 7px 12px;font-weight:760;letter-spacing:-.03em;font-size:16px}
 .brand-mark{width:30px;height:30px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(145deg,#9cc4ff,#6c8ff0);color:#101827;font-size:18px;box-shadow:0 5px 18px #6598f544}
-.btn{border:1px solid var(--border);background:var(--surface-2);border-radius:11px;padding:9px 16px;transition:.16s ease;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn{border:1px solid var(--border);background:var(--surface-2);border-radius:11px;padding:9px 12px;transition:.16s ease;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn:hover{background:var(--surface-3);border-color:#435572}
 .btn:active{transform:translateY(1px) scale(.985)}
 .btn.primary{background:var(--accent);border-color:transparent;color:#101827;font-weight:720}
@@ -50,21 +45,21 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .chat-delete{opacity:0;font-size:17px;line-height:1;padding:2px 5px}
 .chat-item:hover .chat-delete,.chat-item:focus-within .chat-delete{opacity:1}
 .sidebar-footer{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.sidebar-footer .btn{font-size:16px}
+.sidebar-footer .btn{font-size:12px}
 .status{font-size:11px;color:var(--muted);padding:0 5px;min-height:16px;overflow-wrap:anywhere}
 .main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
-.topbar{height:64px;flex:none;display:flex;align-items:center;gap:16px;padding:0 24px;border-bottom:1px solid var(--border);background:#10141ddd;backdrop-filter:blur(16px);z-index:2}
-.model-indicator{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 16px #65d6a366}
+.topbar{height:64px;flex:none;display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:1px solid var(--border);background:#10141ddd;backdrop-filter:blur(16px);z-index:2}
+.model-indicator{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 12px #65d6a366}
 .model-meta{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
 .model-label{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .model-subtitle{font-size:11px;color:var(--muted);margin-top:2px}
 .top-actions{display:flex;gap:7px}
-.top-actions .btn{font-size:16px}
+.top-actions .btn{font-size:12px}
 .mobile-menu{display:none}
 .messages{flex:1;overflow:auto;padding:30px max(22px,calc((100% - 920px)/2));scroll-behavior:smooth;display:flex;flex-direction:column;gap:22px}
-.welcome{margin:auto;text-align:center;max-width:570px;color:var(--muted);padding:30px 16px}
+.welcome{margin:auto;text-align:center;max-width:570px;color:var(--muted);padding:30px 12px}
 .welcome-icon{width:58px;height:58px;margin:0 auto 20px;border-radius:19px;display:grid;place-items:center;background:linear-gradient(145deg,#243a5b,#19263c);border:1px solid #344e72;color:#b9d3ff;font-size:27px}
-.welcome h1{font-size:clamp(25px,4vw,35px);line-height:1.13;letter-spacing:-.045em;color:var(--text);margin:0 0 16px}
+.welcome h1{font-size:clamp(25px,4vw,35px);line-height:1.13;letter-spacing:-.045em;color:var(--text);margin:0 0 12px}
 .welcome p{font-size:14px;line-height:1.7;margin:0}
 .welcome-hints{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:24px}
 .welcome-hints span{border:1px solid var(--border);background:var(--surface);padding:8px 11px;border-radius:999px;font-size:11px;color:#aab7ca}
@@ -77,29 +72,30 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .bubble{max-width:min(820px,96%);padding:14px 17px;border-radius:17px;line-height:1.72;overflow-wrap:anywhere;font-size:14px}
 .user .bubble{background:#1d3150;border:1px solid #2d496f;border-bottom-right-radius:5px}
 .assistant .bubble{background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:5px}
-.bubble p{margin:0 0 16px}.bubble p:last-child{margin-bottom:0}
+.bubble p{margin:0 0 12px}.bubble p:last-child{margin-bottom:0}
 .bubble h1,.bubble h2,.bubble h3{line-height:1.25;letter-spacing:-.025em;margin:19px 0 9px}
 .bubble h1{font-size:22px}.bubble h2{font-size:18px}.bubble h3{font-size:15px}
 .bubble ul,.bubble ol{padding-left:23px;margin:8px 0}
 .bubble li{margin:4px 0}
-.bubble blockquote{border-left:3px solid var(--accent);margin:16px 0;padding:3px 0 3px 13px;color:#b8c4d5}
+.bubble blockquote{border-left:3px solid var(--accent);margin:12px 0;padding:3px 0 3px 13px;color:#b8c4d5}
 .bubble a{color:#9dc2ff;text-decoration:underline;text-underline-offset:3px}
-.bubble table{border-collapse:collapse;display:block;overflow-x:auto;width:100%;font-size:16px}
+.bubble table{border-collapse:collapse;display:block;overflow-x:auto;width:100%;font-size:12px}
 .bubble th,.bubble td{border:1px solid var(--border);padding:7px 10px;text-align:left}
 .bubble th{background:var(--surface-3)}
 .bubble :not(pre)>code{background:#0d121b;border:1px solid #29354a;border-radius:5px;padding:2px 5px;font: .9em ui-monospace,SFMono-Regular,Consolas,monospace;color:#c6dcff}
-.bubble pre{position:relative;margin:13px 0;background:#090d14!important;border:1px solid #263247;border-radius:16px;padding:38px 14px 14px;overflow:auto;max-width:100%}
-.bubble pre code{font:16px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;text-shadow:none!important}
+.bubble pre{position:relative;margin:13px 0;background:#090d14!important;border:1px solid #263247;border-radius:12px;padding:38px 14px 14px;overflow:auto;max-width:100%}
+.bubble pre code{font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;text-shadow:none!important}
 .code-copy{position:absolute;right:8px;top:7px;font-size:10px;padding:5px 8px;border-radius:7px;background:#202a39;border:1px solid #35445c;color:#b8c6da}
 .bubble img{max-width:min(360px,100%);max-height:300px;border-radius:10px;display:block;margin-top:8px;cursor:zoom-in}
+.bubble img.gen-img{max-width:min(512px,100%);max-height:512px;margin-top:10px}
 .msg-actions{display:flex;flex-wrap:wrap;gap:4px;padding:0 4px;opacity:.62;transition:opacity .15s}
 .msg:hover .msg-actions,.msg:focus-within .msg-actions{opacity:1}
 .msg-actions button{font-size:11px;padding:5px 8px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--muted)}
 .msg-actions button:hover{color:var(--text);background:var(--surface-2);border-color:var(--border)}
 .msg-actions button.danger:hover{color:var(--danger);border-color:#78404a;background:#321e27}
-.msg-editor{width:min(820px,96%);min-height:130px;margin-top:8px;padding:16px;border:1px solid #405779;border-radius:16px;background:#0d121b;color:var(--text);font:inherit;line-height:1.6;resize:vertical}
+.msg-editor{width:min(820px,96%);min-height:130px;margin-top:8px;padding:12px;border:1px solid #405779;border-radius:12px;background:#0d121b;color:var(--text);font:inherit;line-height:1.6;resize:vertical}
 .msg-edit-actions{display:flex;gap:8px;margin-top:8px}
-.msg-edit-actions button{padding:7px 11px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);font-size:16px}
+.msg-edit-actions button{padding:7px 11px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);font-size:12px}
 .msg-edit-actions .save-edit{background:var(--accent);color:#101827;border-color:transparent;font-weight:700}
 .attachment-preview{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .attachment-preview .file-label{font-size:11px;color:#afbdd0;border:1px solid #3a4b65;background:#182438;padding:5px 8px;border-radius:7px}
@@ -123,22 +119,22 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .dialog{width:min(760px,100%);max-height:91dvh;overflow:auto;background:var(--sidebar);border:1px solid #344158;border-radius:19px;padding:22px;box-shadow:var(--shadow)}
 .dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
 .dialog-head h2{font-size:19px;margin:0;letter-spacing:-.02em}
-.dialog-intro{font-size:16px;color:var(--muted);margin:-16px 0 18px;line-height:1.5}
+.dialog-intro{font-size:12px;color:var(--muted);margin:-12px 0 18px;line-height:1.5}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .field{display:flex;flex-direction:column;gap:7px;min-width:0}
 .field.full{grid-column:1/-1}
 .field label{font-size:11px;color:#aab7ca;font-weight:650}
 .field small{font-size:10px;color:#78869b;line-height:1.5}
-.field input,.field textarea,.field select{width:100%;background:#0b1018;border:1px solid var(--border);border-radius:10px;padding:10px 11px;outline:none;font-size:16px}
+.field input,.field textarea,.field select{width:100%;background:#0b1018;border:1px solid var(--border);border-radius:10px;padding:10px 11px;outline:none;font-size:12px}
 .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent)}
 .field textarea{min-height:105px;resize:vertical;line-height:1.5}
 .checks{display:flex;gap:20px;flex-wrap:wrap;padding:4px 0}
-.checks label{display:flex;align-items:center;gap:8px;color:var(--text);font-size:16px}
+.checks label{display:flex;align-items:center;gap:8px;color:var(--text);font-size:12px}
 .checks input{accent-color:var(--accent)}
 .dialog-actions{display:flex;justify-content:space-between;gap:8px;margin-top:20px;padding-top:15px;border-top:1px solid var(--border)}
 .dialog-actions .right{display:flex;gap:8px}
 #file,#uploads{display:none}
-.toast{position:fixed;left:50%;bottom:105px;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:#253247;border:1px solid #425777;color:#eaf1fc;border-radius:10px;padding:9px 13px;font-size:16px;z-index:50;transition:.2s;box-shadow:var(--shadow)}
+.toast{position:fixed;left:50%;bottom:105px;transform:translate(-50%,12px);opacity:0;pointer-events:none;background:#253247;border:1px solid #425777;color:#eaf1fc;border-radius:10px;padding:9px 13px;font-size:12px;z-index:50;transition:.2s;box-shadow:var(--shadow)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .typing{display:inline-flex;gap:4px;padding:4px 2px}
 .typing i{width:5px;height:5px;background:#91a6c4;border-radius:50%;animation:pulse 1s infinite ease-in-out}
@@ -149,10 +145,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
  body.nav .sidebar{transform:none}
  body.nav:after{content:"";position:fixed;inset:0;background:#0009;z-index:9}
  .mobile-menu{display:inline-flex}
- .topbar{height:58px;padding:0 16px}
+ .topbar{height:58px;padding:0 12px}
  .top-actions .desktop-only{display:none}
- .messages{padding:18px 16px;gap:18px}
- .bubble{max-width:97%;padding:16px 13px;font-size:13px}
+ .messages{padding:18px 12px;gap:18px}
+ .bubble{max-width:97%;padding:12px 13px;font-size:13px}
  .msg-actions{opacity:1}
  .composer-wrap{padding:9px 9px calc(10px + env(safe-area-inset-bottom))}
  .composer{gap:5px;padding:6px}
@@ -247,6 +243,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
       <div class="field full"><div class="checks">
         <label><input id="stream" type="checkbox" checked> Stream responses</label>
         <label><input id="remember" type="checkbox" checked> Save chats locally</label>
+        <label><input id="tools" type="checkbox" checked> Image tools: txt2img, img2img (replies arrive whole, not streamed)</label>
       </div></div>
     </div>
     <div class="dialog-actions">
@@ -275,7 +272,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 const DEFAULTS = {
   endpoint:"https://leo-openai.duckdns.org/v1", providers:"https://leo-openai.duckdns.org/v1",
   model:"automatic", system:"", promptPrefix:"", temperature:"", maxTokens:"",
-  extra:"", headers:"", stream:true, remember:true
+  extra:"", headers:"", stream:true, remember:true, tools:true
 };
 const $ = id => document.getElementById(id);
 let cfg={...DEFAULTS}, chats=[], activeId=null, busy=false, pendingAttachments=[];
@@ -374,6 +371,9 @@ function drawMessage(message){
       if(a.kind==="image"&&a.data){const img=document.createElement("img");img.src=a.data;img.alt=a.name;img.onclick=()=>window.open(a.data,"_blank","noopener");bubble.append(img)}
     });bubble.append(previews);
   }
+  if(message.role==="assistant"&&Array.isArray(message.images)){
+    message.images.forEach(src=>{const img=document.createElement("img");img.src=src;img.alt="Generated image";img.className="gen-img";img.onclick=()=>window.open(src,"_blank","noopener");bubble.append(img)});
+  }
   row.append(head,bubble);
   const actions=document.createElement("div");actions.className="msg-actions";
   const index=chat?chat.messages.indexOf(message):-1;
@@ -423,7 +423,7 @@ function makeUserContent(text,attachments){
 }
 function requestMessages(chat){
   const prefix=(cfg.promptPrefix||"").trim();
-  const messages=chat.messages.map(m=>{
+  const messages=chat.messages.filter(m=>!(m.role==="assistant"&&!m.content)).map(m=>{
     let content=m.content;
     if(m.role==="user"&&prefix){
       if(typeof content==="string")content=prefix+"\n\n"+content;
@@ -439,7 +439,7 @@ async function rerunFromUser(chat,position){if(busy)return;if(!chat.messages[pos
 function fillSettings(){
   $("endpoint").value=cfg.providers||cfg.endpoint||DEFAULTS.endpoint;
   ["key","model","system","promptPrefix","temperature","maxTokens","extra","headers"].forEach(id=>$(id).value=cfg[id]??"");
-  $("stream").checked=!!cfg.stream;$("remember").checked=!!cfg.remember;
+  $("stream").checked=!!cfg.stream;$("remember").checked=!!cfg.remember;$("tools").checked=cfg.tools!==false;
 }
 function openSettings(){$("settings").classList.add("open");fillSettings()}
 function closeSettings(){$("settings").classList.remove("open")}
@@ -452,7 +452,7 @@ function saveSettings(){
   for(const id of ["key","model","system","promptPrefix","temperature","maxTokens","extra","headers"])cfg[id]=$(id).value.trim();
   cfg.providers=[...new Set($("endpoint").value.split(/[\r\n,]+/).map(x=>x.trim().replace(/\/+$/,"")).filter(Boolean))].join("\n");
   cfg.endpoint=cfg.providers.split("\n")[0]||DEFAULTS.endpoint;
-  cfg.stream=$("stream").checked;cfg.remember=$("remember").checked;
+  cfg.stream=$("stream").checked;cfg.remember=$("remember").checked;cfg.tools=$("tools").checked;
   if(!cfg.model)cfg.model=DEFAULTS.model;
   try{if(cfg.extra)JSON.parse(cfg.extra);if(cfg.headers)JSON.parse(cfg.headers)}catch(e){alert("Invalid JSON: "+e.message);return}
   if(cfg.temperature!==""&&(!Number.isFinite(Number(cfg.temperature))||Number(cfg.temperature)<0||Number(cfg.temperature)>2)){alert("Temperature must be between 0 and 2.");return}
@@ -471,7 +471,7 @@ async function addFiles(files){
         const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});
         pendingAttachments.push({kind:"image",name:file.name,mime:file.type||"image/png",data});
       }else{
-        if(file.size>12*1024*1024)throw Error("Text file exceeds 12 MB");
+        if(file.size>2*1024*1024)throw Error("Text file exceeds 2 MB");
         if(!/\.(txt|md|json|csv|xml|html|py|js|ts|java|c|cpp|h|log|yaml|yml|toml|ini|sql|sh|bat|ps1)$/i.test(file.name))throw Error("Unsupported file type");
         pendingAttachments.push({kind:"text",name:file.name,text:await file.text()});
       }
@@ -519,6 +519,236 @@ async function requestWithFallback(providers,body,key,headers){
   }
   throw Error("All providers failed: "+failures.join(" | "));
 }
+/* ── Image tools ─────────────────────────────────────────────────────────
+   myimg client: guest login → token. Credits are checked before each
+   generation; below the floor the guest session is renewed (fresh login)
+   and the balance is read again. */
+const MYIMG={base:"https://api.myimg.ai/api",website:"myimg",refPage:"/ai-image-generator",pollMs:3000,maxPolls:80,timeoutMs:30000,creditFloor:6};
+const MAX_TOOL_ROUNDS=4;
+const IMAGE_TOOLS=[
+  {type:"function",function:{name:"txt2img",description:"Generate an image from a text description. Use when the user asks to create, draw, or make a picture. NSFW is allowed.",parameters:{type:"object",properties:{prompt:{type:"string",description:"Detailed description of the image to generate"},width:{type:"integer",enum:[512,768,1024]},height:{type:"integer",enum:[512,768,1024]}},required:["prompt"]}}},
+  {type:"function",function:{name:"img2img",description:"Restyle an image from this conversation (uploaded by the user or generated earlier) and return the new image. Use when the user asks to transform, restyle, or convert a picture. NSFW is allowed.",parameters:{type:"object",properties:{prompt:{type:"string",description:"What to change in the image, e.g. 'turn it into a watercolor painting'"},image_number:{type:"integer",description:"1-based index of the image in the conversation, oldest first. Omit for the most recent image."}},required:["prompt"]}}}
+];
+
+// account/detail returns the balance as result.credits (a number).
+function readCredits(result){
+  const n=result?.credits;
+  return typeof n==="number"&&Number.isFinite(n)?n:null;
+}
+function authError(message){const e=Error(message);e.auth=true;return e}
+
+class MyImgClient{
+  constructor(){this.token=null;this.credits=null;this.loginPromise=null}
+
+  async request(method,endpoint,{params,body,auth=true}={}){
+    const url=new URL(MYIMG.base+"/"+endpoint);
+    for(const [k,v] of Object.entries(params||{}))url.searchParams.set(k,String(v));
+    const headers={};
+    if(body)headers["Content-Type"]="application/json";
+    if(auth){
+      if(!this.token)throw Error("Not logged in to myimg");
+      headers.Authorization=this.token;
+    }
+    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),MYIMG.timeoutMs);
+    try{
+      const res=await fetch(url,{method,headers,body:body?JSON.stringify(body):undefined,signal:ctrl.signal});
+      if(res.status===401||res.status===403)throw authError("myimg rejected the session");
+      if(!res.ok)throw Error("myimg HTTP "+res.status);
+      const data=await res.json();
+      if(data.code!==200){
+        const e=Error(data.message||"myimg request failed");
+        e.auth=/token|login|session/i.test(e.message);
+        throw e;
+      }
+      return data;
+    }catch(e){
+      if(e.name==="AbortError")throw Error("myimg request timed out");
+      throw e;
+    }finally{clearTimeout(timer)}
+  }
+
+  async login(){
+    const data=await this.request("POST","account/login",{auth:false,body:{
+      device:{lang:navigator.language||"en-US",platform:navigator.platform||"Web",userAgent:navigator.userAgent,screenWidth:screen.width,screenHeight:screen.height,screenColorDepth:screen.colorDepth,screenPixelDepth:screen.pixelDepth},
+      platform:"guest",refPage:MYIMG.refPage,website:MYIMG.website,
+      utmInfo:{landingPage:MYIMG.refPage,loginPage:MYIMG.refPage}}});
+    this.token=data.result.token;
+    this.credits=null;
+    return this.token;
+  }
+
+  // Single-flight: concurrent tool calls share one login.
+  async ensureSession(){
+    if(this.token)return;
+    if(!this.loginPromise)this.loginPromise=this.login().finally(()=>{this.loginPromise=null});
+    await this.loginPromise;
+  }
+
+  // Drops the current token and starts a new guest session.
+  async renewSession(){
+    this.token=null;
+    await this.ensureSession();
+  }
+
+  // Calls an authenticated endpoint; on a rejected token, renews once and retries.
+  async call(method,endpoint,opts={}){
+    await this.ensureSession();
+    try{return await this.request(method,endpoint,{...opts,auth:true})}
+    catch(e){
+      if(!e.auth)throw e;
+      await this.renewSession();
+      return this.request(method,endpoint,{...opts,auth:true});
+    }
+  }
+
+  async refreshCredits(){
+    const data=await this.call("GET","account/detail",{params:{website:MYIMG.website}});
+    this.credits=readCredits(data.result);
+    return this.credits;
+  }
+
+  // Auto-renewal: below the floor, start a fresh session and re-read the
+  // balance. Throws only if credits are still below the floor afterwards.
+  async ensureCredits(){
+    if(this.credits===null)await this.refreshCredits().catch(()=>{});
+    if(this.credits===null||this.credits>=MYIMG.creditFloor)return;
+    setStatus("Credits below "+MYIMG.creditFloor+", renewing session…");
+    await this.renewSession();
+    await this.refreshCredits().catch(()=>{});
+    if(this.credits!==null&&this.credits<MYIMG.creditFloor)
+      throw Error(`Image credits are too low (${this.credits} left) even after renewing the session. Add credits to your myimg account and try again.`);
+  }
+
+  // Uploads an image through myimg's presigned URL and returns its hosted URL.
+  async uploadImage(blob){
+    const contentType=blob.type||"image/png";
+    const data=await this.call("POST","upload/presign",{params:{action_type:"image_image_to_image",content_type:contentType,file_size:blob.size}});
+    const result=data.result;
+    if(blob.size>result.maxFileSizeBytes)throw Error("Image exceeds myimg's maximum upload size");
+    const res=await fetch(result.presignUrl,{method:"PUT",headers:{"Content-Type":contentType},body:blob});
+    if(!res.ok)throw Error("myimg upload failed: HTTP "+res.status);
+    return result.url;
+  }
+
+  async img2img(blob,prompt){
+    await this.ensureCredits();
+    const imageUrl=await this.uploadImage(blob);
+    const gen=await this.call("POST","image/image-to-image",{body:{imageUrl,style:prompt,styleId:"custom",website:MYIMG.website,refPage:"/ai-image-to-image-generator"}});
+    const used=Number(gen.consumedCredits);
+    if(Number.isFinite(used)&&this.credits!==null)this.credits-=used;
+    return this.waitForResult(gen.actionId);
+  }
+
+  async txt2img(prompt,width,height){
+    await this.ensureCredits();
+    const gen=await this.call("POST","image/text-to-image-v2",{body:{prompt,width,height,refPage:MYIMG.refPage,website:MYIMG.website}});
+    const used=Number(gen.consumedCredits);
+    if(Number.isFinite(used)&&this.credits!==null)this.credits-=used;
+    return this.waitForResult(gen.actionId);
+  }
+
+  async waitForResult(actionId){
+    for(let i=0;i<MYIMG.maxPolls;i++){
+      const data=await this.call("GET","action/info",{params:{action_id:actionId,website:MYIMG.website}});
+      const status=data.result?.status;
+      if(status==="success"){
+        let response=data.result.response;
+        if(typeof response==="string")response=JSON.parse(response);
+        if(response.code!==200)throw Error(response.message||"Generation failed");
+        return response.resultUrl;
+      }
+      if(status!=="pending"&&status!=="running")throw Error("Generation failed: "+status);
+      setStatus("Generating image… "+(i+1));
+      await new Promise(resolve=>setTimeout(resolve,MYIMG.pollMs));
+    }
+    throw Error("Generation timed out");
+  }
+}
+const myimg=new MyImgClient();
+
+function clampSize(v){const n=Number(v);return [512,768,1024].includes(n)?n:1024}
+async function toDataUrl(url){
+  try{
+    const res=await fetch(url);if(!res.ok)return null;
+    const blob=await res.blob();
+    return await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(blob)});
+  }catch{return null}
+}
+function conversationImages(chat){
+  const list=[];
+  for(const m of chat.messages){
+    if(m.role==="user"&&Array.isArray(m.attachments))m.attachments.forEach(a=>{if(a.kind==="image"&&a.data)list.push(a.data)});
+    if(m.role==="assistant"&&Array.isArray(m.images))m.images.forEach(src=>list.push(src));
+  }
+  return list;
+}
+async function runTool(name,args,ctx){
+  if(name==="txt2img"){
+    const prompt=String(args.prompt||"").trim();
+    if(!prompt)throw Error("prompt is required");
+    const width=clampSize(args.width),height=clampSize(args.height);
+    const url=await myimg.txt2img(prompt,width,height);
+    setStatus("Downloading image…");
+    const data=await toDataUrl(url);
+    // Keep inline copies small enough for localStorage; otherwise keep the remote link.
+    ctx.images.push(data&&data.length<900000?data:url);
+    return {ok:true,message:"Image generated and shown to the user.",width,height};
+  }
+  if(name==="img2img"){
+    const list=conversationImages(ctx.chat);
+    if(!list.length)throw Error("No image found in this conversation");
+    const n=Number(args.image_number);
+    const src=Number.isInteger(n)&&n>=1&&n<=list.length?list[n-1]:list[list.length-1];
+    const prompt=String(args.prompt||"").trim();
+    if(!prompt)throw Error("prompt is required");
+    const blob=await (await fetch(src)).blob();
+    const url=await myimg.img2img(blob,prompt);
+    setStatus("Downloading image…");
+    const data=await toDataUrl(url);
+    ctx.images.push(data&&data.length<900000?data:url);
+    return {ok:true,message:"Image generated and shown to the user."};
+  }
+  throw Error("Unknown tool: "+name);
+}
+async function runWithTools(chat,assistant,target,providers,extra,headers){
+  assistant.images=[];
+  const ctx={chat,providers,headers,images:assistant.images};
+  const working=requestMessages(chat);
+  for(let round=0;round<=MAX_TOOL_ROUNDS;round++){
+    const body={...extra,model:cfg.model,messages:working,stream:false};
+    if(cfg.temperature!=="")body.temperature=Number(cfg.temperature);
+    if(cfg.maxTokens!=="")body.max_tokens=Number(cfg.maxTokens);
+    // Final round withholds tools so the model must answer in text.
+    if(round<MAX_TOOL_ROUNDS)body.tools=IMAGE_TOOLS;
+    const res=await requestWithFallback(providers,body,cfg.key||"",headers);
+    const data=await res.json();
+    const msg=data.choices?.[0]?.message;
+    if(!msg)throw Error("Provider returned no message");
+    const calls=msg.tool_calls||[];
+    if(!calls.length){
+      let text=msg.content??"";
+      if(Array.isArray(text))text=text.map(p=>p.text||"").join("");
+      return String(text);
+    }
+    working.push({role:"assistant",content:msg.content??null,tool_calls:calls});
+    for(const call of calls){
+      const name=call.function?.name||"unknown";
+      let payload;
+      try{
+        const args=JSON.parse(call.function?.arguments||"{}");
+        target.textContent="⚙ Running "+name+"…";
+        setStatus("Running "+name+"…");
+        payload=await runTool(name,args,ctx);
+      }catch(e){
+        payload={ok:false,error:e.message};
+        notify(name+" failed");
+      }
+      working.push({role:"tool",tool_call_id:call.id,content:JSON.stringify(payload)});
+    }
+  }
+  throw Error("Stopped after too many tool calls");
+}
+
 async function send(options={}){
   if(busy)return;
   const reuse=!!options.reuseExisting;
@@ -542,24 +772,31 @@ async function send(options={}){
   busy=true;$("send").disabled=true;setStatus("Generating…");
   try{
     const extra=cfg.extra?JSON.parse(cfg.extra):{},headers=cfg.headers?JSON.parse(cfg.headers):{};
-    const body={...extra,model:cfg.model,messages:requestMessages(chat),stream:!!cfg.stream};
-    if(cfg.temperature!=="")body.temperature=Number(cfg.temperature);
-    if(cfg.maxTokens!=="")body.max_tokens=Number(cfg.maxTokens);
     const providers=[...new Set((cfg.providers||cfg.endpoint||DEFAULTS.endpoint).split(/[\r\n,]+/).map(x=>x.trim().replace(/\/+$/,"")).filter(Boolean))];
     if(!providers.length)throw Error("Add at least one provider URL in Settings.");
-    const response=await requestWithFallback(providers,body,cfg.key||"",headers);
-    let answer="";const type=(response.headers.get("content-type")||"").toLowerCase();
-    if(type.includes("text/event-stream")){
-      target.textContent="";
-      await readStream(response,delta=>{answer+=delta;target.textContent=answer;$("messages").scrollTop=$("messages").scrollHeight});
-    }else{
-      const data=await response.json();answer=data.choices?.[0]?.message?.content??"";
-      if(Array.isArray(answer))answer=answer.map(p=>p.text||"").join("");
-      if(typeof answer!=="string")answer=JSON.stringify(answer);
+    let answer="";
+    if(cfg.tools){
+      answer=await runWithTools(chat,assistant,target,providers,extra,headers);
       target.textContent=answer;
+    }else{
+      const body={...extra,model:cfg.model,messages:requestMessages(chat),stream:!!cfg.stream};
+      if(cfg.temperature!=="")body.temperature=Number(cfg.temperature);
+      if(cfg.maxTokens!=="")body.max_tokens=Number(cfg.maxTokens);
+      const response=await requestWithFallback(providers,body,cfg.key||"",headers);
+      const type=(response.headers.get("content-type")||"").toLowerCase();
+      if(type.includes("text/event-stream")){
+        target.textContent="";
+        await readStream(response,delta=>{answer+=delta;target.textContent=answer;$("messages").scrollTop=$("messages").scrollHeight});
+      }else{
+        const data=await response.json();answer=data.choices?.[0]?.message?.content??"";
+        if(Array.isArray(answer))answer=answer.map(p=>p.text||"").join("");
+        if(typeof answer!=="string")answer=JSON.stringify(answer);
+        target.textContent=answer;
+      }
     }
-    if(!answer.trim())throw Error("The API returned an empty message.");
-    assistant.content=answer;persist();setStatus("Reply received");
+    const hasImages=!!assistant.images?.length;
+    if(!answer.trim()&&!hasImages)throw Error("The API returned an empty message.");
+    assistant.content=answer.trim()?answer:"Generated image below.";persist();setStatus("Reply received");
   }catch(e){
     assistant.content="Request failed: "+e.message+"\n\nCheck your endpoint, API key, CORS configuration, and model compatibility.";
     target.textContent=assistant.content;setStatus("Request failed");console.error(e);
