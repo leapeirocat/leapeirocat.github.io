@@ -200,6 +200,12 @@ body[data-view="gen"] .chat-only,body[data-view="modif"] .chat-only{display:none
 .drop img{max-width:100%;max-height:420px;border-radius:10px;object-fit:contain}
 @media(max-width:760px){.studio{padding:18px 12px}.modif-grid{grid-template-columns:1fr}.drop{min-height:200px}}
 [hidden]{display:none!important}
+.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;min-height:280px;align-content:start}
+.results>.empty{grid-column:1/-1}
+.results .card img{aspect-ratio:1/1;object-fit:contain}
+.count{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.count input{width:64px;background:#0b1018;border:1px solid var(--border);border-radius:10px;padding:9px 8px;font-size:13px;outline:none}
+.count input:focus{border-color:var(--accent)}
 .enhance-glow{box-shadow:0 0 0 1px #8ab4ff66,0 0 18px #6598f533}
 </style>
 </head>
@@ -256,7 +262,7 @@ body[data-view="gen"] .chat-only,body[data-view="modif"] .chat-only{display:none
           <div class="composer-tools">
             <button class="btn" id="attach" title="Attach files" aria-label="Attach files">＋</button>
           </div>
-          <textarea id="input" rows="1" placeholder="Message AI… (Enter to send, Shift+Enter for newline)" aria-label="Message"></textarea>
+          <textarea id="input" rows="1" placeholder="Message ARIA… (Enter to send, Shift+Enter for newline)" aria-label="Message"></textarea>
           <button class="btn primary send" id="send">Send ↗</button>
         </div>
         <div class="hint">Files stay in this browser. Avoid attaching secrets or sensitive personal data.</div>
@@ -276,6 +282,7 @@ body[data-view="gen"] .chat-only,body[data-view="modif"] .chat-only{display:none
           <option value="1024x768">Landscape · 1024 × 768</option>
         </select>
         <span class="spacer"></span>
+        <label class="count"><input type="number" id="genCount" min="1" max="16" step="1" value="1" aria-label="Number of images"><span>images</span></label>
         <button class="btn" id="genUndo" hidden>Undo</button>
         <button class="btn" id="genEnhance" title="Rewrite the prompt with your chat model">✨ Enhance prompt</button>
         <button class="btn primary" id="genGo">Generate</button>
@@ -295,14 +302,15 @@ body[data-view="gen"] .chat-only,body[data-view="modif"] .chat-only{display:none
           <button class="btn" id="modifUseLatest">Use latest generation</button>
         </div>
         <textarea id="modifPrompt" placeholder="Turn it into a watercolor painting, add snow, make the sky a night sky…"></textarea>
-        <div class="row"><span class="spacer"></span><button class="btn" id="modifUndo" hidden>Undo</button>
+        <div class="row"><span class="spacer"></span><label class="count"><input type="number" id="modifCount" min="1" max="16" step="1" value="1" aria-label="Number of images"><span>images</span></label>
+        <button class="btn" id="modifUndo" hidden>Undo</button>
         <button class="btn" id="modifEnhance" title="Rewrite the instruction with your chat model">✨ Enhance prompt</button>
         <button class="btn primary" id="modifGo">Apply change</button></div>
       </div>
       <div class="panel">
         <h3>Result</h3>
-        <div class="drop static" id="modifResultBox"></div>
-        <div class="card-actions" id="modifResultActions"></div>
+        <div class="results" id="modifResultBox"></div>
+        
       </div>
     </div>
     <input type="file" id="modifFile" accept="image/*" hidden>
@@ -452,7 +460,7 @@ function renderMarkdown(target,text){
 }
 function drawMessage(message){
   const chat=current();const row=document.createElement("article");row.className="msg "+message.role;
-  const head=document.createElement("div");head.className="msg-head";head.innerHTML=message.role==="user"?"<strong>You</strong>":"<strong>AI</strong>";
+  const head=document.createElement("div");head.className="msg-head";head.innerHTML=message.role==="user"?"<strong>You</strong>":"<strong>ARIA</strong>";
   const bubble=document.createElement("div");bubble.className="bubble";
   if(message.role==="assistant")renderMarkdown(bubble,displayContent(message.content));
   else bubble.textContent=displayContent(message.content)||"";
@@ -911,7 +919,7 @@ async function send(options={}){
 }
 function exportChats(){
   const blob=new Blob([JSON.stringify({format:"leo-custom-chat",version:2,settings:{...cfg,key:undefined},chats},null,2)],{type:"application/json"});
-  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="leo-chat-export.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="catai-chat-export.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function importChats(file){
   try{
@@ -943,7 +951,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSettings();doc
 ["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 /* ── Pages: Image gen and Image modif (share the myimg client) ─────────── */
-const studio={gen:[],modifSource:null,modifResult:null};
+const studio={gen:[],modifSource:null,modifResults:[]};
 const VIEW_TITLES={gen:["Image generation","myimg · text to image"],modif:["Image modification","myimg · image to image"]};
 
 function setView(view){
@@ -966,19 +974,59 @@ function saveName(prefix){return prefix+"-"+Date.now().toString(36)+".png"}
 function downloadImage(src,name){const a=document.createElement("a");a.href=src;a.download=name;a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove()}
 function readAsDataUrl(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
 
+/* Batch helper: runs `count` tasks in parallel and keeps the successes */
+const clampCount=v=>Math.min(16,Math.max(1,Math.floor(Number(v))||1));
+const BATCH_CONCURRENCY=3, BATCH_RETRIES=2;
+async function runBatch(count,task,label){
+  const results=new Array(count);
+  const errors=[];
+  let next=0,done=0;
+  async function worker(){
+    while(next<count){
+      const i=next++;
+      for(let attempt=0;;attempt++){
+        try{results[i]={ok:true,value:await task()};break}
+        catch(e){
+          const msg=e?.message||String(e);
+          // Retry transient failures (rate limits, timeouts, 5xx); credit errors are final.
+          const transient=!/credit/i.test(msg);
+          if(transient&&attempt<BATCH_RETRIES){
+            setStatus(label+" "+done+" of "+count+" · retrying…");
+            await new Promise(r=>setTimeout(r,1500*(attempt+1)));
+            continue;
+          }
+          results[i]={ok:false,error:msg};errors.push(msg);break;
+        }
+      }
+      done++;setStatus(label+" "+done+" of "+count+"…");
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(BATCH_CONCURRENCY,count)},worker));
+  const ok=results.filter(r=>r&&r.ok).map(r=>r.value);
+  if(errors.length)console.warn("Batch failures ("+errors.length+"):",errors);
+  if(!ok.length)throw Error(errors[0]||label+" failed");
+  if(errors.length){
+    setStatus(ok.length+" of "+count+" done · "+errors.length+" failed");
+    notify(ok.length+" of "+count+" done · "+errors.length+" failed: "+errors[0].slice(0,90));
+  }
+  return ok;
+}
+
 /* Image gen */
 async function generateImage(){
   const prompt=$("genPrompt").value.trim();
   if(!prompt){notify("Describe the image first");return}
   const [width,height]=$("genSize").value.split("x").map(Number);
+  const count=clampCount($("genCount").value);
   const btn=$("genGo");setButtonBusy(btn,true);
   try{
-    setStatus("Generating image…");
-    const url=await myimg.txt2img(prompt,width,height);
-    setStatus("Downloading image…");
-    const data=await toDataUrl(url);
-    studio.gen.unshift({id:uid(),src:data||url,prompt,size:width+" × "+height});
-    renderGallery();setStatus("Image ready");
+    setStatus("Generating "+count+(count>1?" images":" image")+"…");
+    const ok=await runBatch(count,async()=>{
+      const url=await myimg.txt2img(prompt,width,height);
+      return {src:(await toDataUrl(url))||url};
+    },"Generating");
+    studio.gen.unshift(...ok.map(o=>({id:uid(),src:o.src,prompt,size:width+" × "+height})));
+    renderGallery();setStatus("Images ready");
   }catch(e){setStatus("Generation failed");notify(e.message)}
   finally{setButtonBusy(btn,false)}
 }
@@ -1004,7 +1052,7 @@ function renderGallery(){
 function openModif(src,name){setModifSource(src,name);setView("modif")}
 
 /* Image modif */
-function setModifSource(src,name){studio.modifSource={src,name};studio.modifResult=null;renderModif()}
+function setModifSource(src,name){studio.modifSource={src,name};studio.modifResults=[];renderModif()}
 function fillPreview(box,src,placeholder,hint){
   box.replaceChildren();
   if(src){const img=document.createElement("img");img.src=src;img.alt="";box.append(img);return}
@@ -1014,12 +1062,23 @@ function fillPreview(box,src,placeholder,hint){
 }
 function renderModif(){
   fillPreview($("modifSourceBox"),studio.modifSource&&studio.modifSource.src,"Drop an image here or click to choose one","PNG, JPG or WebP · up to 12 MB");
-  fillPreview($("modifResultBox"),studio.modifResult&&studio.modifResult.src,"The modified image appears here","Apply a change to see it");
-  const acts=$("modifResultActions");acts.replaceChildren();
-  if(studio.modifResult)acts.append(
-    mkBtn("Download",()=>downloadImage(studio.modifResult.src,saveName("modified"))),
-    mkBtn("Use as new source",()=>setModifSource(studio.modifResult.src,"previous result"),"btn primary")
-  );
+  const box=$("modifResultBox");box.replaceChildren();
+  if(!studio.modifResults.length){
+    const p=document.createElement("div");p.className="empty";p.style.gridColumn="1/-1";
+    p.textContent="The modified images appear here";box.append(p);
+  }
+  for(const r of studio.modifResults){
+    const card=document.createElement("article");card.className="card";
+    const img=document.createElement("img");img.src=r.src;img.alt=r.prompt;
+    img.onclick=()=>window.open(r.src,"_blank","noopener");
+    const body=document.createElement("div");body.className="card-body";
+    const acts=document.createElement("div");acts.className="card-actions";
+    acts.append(
+      mkBtn("Use as source",()=>setModifSource(r.src,"previous result"),"btn primary"),
+      mkBtn("Download",()=>downloadImage(r.src,saveName("modified")))
+    );
+    body.append(acts);card.append(img,body);box.append(card);
+  }
   $("modifUseLatest").disabled=!studio.gen.length;
 }
 async function loadModifFile(file){
@@ -1033,15 +1092,18 @@ async function applyModification(){
   const prompt=$("modifPrompt").value.trim();
   if(!studio.modifSource){notify("Add a source image first");return}
   if(!prompt){notify("Describe the change");return}
+  const count=clampCount($("modifCount").value);
   const btn=$("modifGo");setButtonBusy(btn,true);
   try{
     setStatus("Reading source image…");
     const blob=await (await fetch(studio.modifSource.src)).blob();
-    const url=await myimg.img2img(blob,prompt);
-    setStatus("Downloading image…");
-    const data=await toDataUrl(url);
-    studio.modifResult={src:data||url,prompt};
-    renderModif();setStatus("Image ready");
+    setStatus("Modifying "+count+(count>1?" copies":"")+"…");
+    const ok=await runBatch(count,async()=>{
+      const url=await myimg.img2img(blob,prompt);
+      return {src:(await toDataUrl(url))||url,prompt};
+    },"Modifying");
+    studio.modifResults.unshift(...ok);
+    renderModif();setStatus("Images ready");
   }catch(e){setStatus("Modification failed");notify(e.message)}
   finally{setButtonBusy(btn,false)}
 }
