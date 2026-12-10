@@ -239,6 +239,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
       <div class="field"><label for="model">Model ID</label><input id="model" placeholder="automatic"></div>
       <div class="field full"><label for="system">System prompt</label><textarea id="system" placeholder="You are a helpful assistant…"></textarea></div>
       <div class="field full"><label for="promptPrefix">Prompt prefix</label><textarea id="promptPrefix" style="min-height:75px" placeholder="Prepended to every user message. Not shown in chat history."></textarea></div>
+      <div class="field full"><label for="prefixMessages">Conversation prefix (JSON array)</label><textarea id="prefixMessages" style="min-height:110px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px" placeholder='[{"role":"assistant","content":"Hello!"}]'></textarea><small>Inserted after the system prompt in every request, before the chat history. Not shown in chat history. Each item needs "role" (system, user or assistant) and "content".</small></div>
       <div class="field"><label for="temperature">Temperature (optional)</label><input id="temperature" type="number" min="0" max="2" step=".1" placeholder="Server default"></div>
       <div class="field"><label for="maxTokens">Max output tokens (optional)</label><input id="maxTokens" type="number" min="1" step="1" placeholder="Server default"></div>
       <div class="field"><label for="extra">Extra request body JSON</label><textarea id="extra" placeholder='{"top_p":0.9}'></textarea></div>
@@ -274,7 +275,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 
 const DEFAULTS = {
   endpoint:"https://leo-openai.duckdns.org/v1", providers:"https://leo-openai.duckdns.org/v1",
-  model:"automatic", system:"", promptPrefix:"", temperature:"", maxTokens:"",
+  model:"automatic", system:"", promptPrefix:"", prefixMessages:"", temperature:"", maxTokens:"",
   extra:"", headers:"", stream:true, remember:true, tools:true
 };
 const $ = id => document.getElementById(id);
@@ -434,14 +435,26 @@ function requestMessages(chat){
     }
     return {role:m.role,content};
   });
+  messages.unshift(...parsePrefixMessages());
   if(cfg.system)messages.unshift({role:"system",content:cfg.system});
   return messages;
+}
+function parsePrefixMessages(){
+  const raw=(cfg.prefixMessages||"").trim();
+  if(!raw)return [];
+  let data=JSON.parse(raw);
+  if(!Array.isArray(data))data=[data];
+  for(const m of data){
+    if(!m||typeof m!=="object"||!["system","user","assistant"].includes(m.role)||!("content" in m))
+      throw Error('each item needs "role" (system, user or assistant) and "content", e.g. {"role":"assistant","content":"Hello!"}');
+  }
+  return data.map(m=>({role:m.role,content:m.content}));
 }
 async function rerunFromUser(chat,position){if(busy)return;if(!chat.messages[position]||chat.messages[position].role!=="user")return;await send({reuseExisting:true,chatId:chat.id,messagePosition:position})}
 
 function fillSettings(){
   $("endpoint").value=cfg.providers||cfg.endpoint||DEFAULTS.endpoint;
-  ["key","model","system","promptPrefix","temperature","maxTokens","extra","headers"].forEach(id=>$(id).value=cfg[id]??"");
+  ["key","model","system","promptPrefix","prefixMessages","temperature","maxTokens","extra","headers"].forEach(id=>$(id).value=cfg[id]??"");
   $("stream").checked=!!cfg.stream;$("remember").checked=!!cfg.remember;$("tools").checked=cfg.tools!==false;
 }
 function openSettings(){$("settings").classList.add("open");fillSettings()}
@@ -452,11 +465,12 @@ function updateModelLabels(){
   $("providerLabel").textContent=count>1?count+" providers · OpenAI-compatible":"OpenAI-compatible endpoint";
 }
 function saveSettings(){
-  for(const id of ["key","model","system","promptPrefix","temperature","maxTokens","extra","headers"])cfg[id]=$(id).value.trim();
+  for(const id of ["key","model","system","promptPrefix","prefixMessages","temperature","maxTokens","extra","headers"])cfg[id]=$(id).value.trim();
   cfg.providers=[...new Set($("endpoint").value.split(/[\r\n,]+/).map(x=>x.trim().replace(/\/+$/,"")).filter(Boolean))].join("\n");
   cfg.endpoint=cfg.providers.split("\n")[0]||DEFAULTS.endpoint;
   cfg.stream=$("stream").checked;cfg.remember=$("remember").checked;cfg.tools=$("tools").checked;
   if(!cfg.model)cfg.model=DEFAULTS.model;
+  try{parsePrefixMessages()}catch(e){alert("Conversation prefix: "+e.message);return}
   try{if(cfg.extra)JSON.parse(cfg.extra);if(cfg.headers)JSON.parse(cfg.headers)}catch(e){alert("Invalid JSON: "+e.message);return}
   if(cfg.temperature!==""&&(!Number.isFinite(Number(cfg.temperature))||Number(cfg.temperature)<0||Number(cfg.temperature)>2)){alert("Temperature must be between 0 and 2.");return}
   if(cfg.maxTokens!==""&&(!Number.isInteger(Number(cfg.maxTokens))||Number(cfg.maxTokens)<1)){alert("Max output tokens must be a positive integer.");return}
