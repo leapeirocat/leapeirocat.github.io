@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e14">
-<title>Leo — Custom Chat</title>
+<title>CatAI</title>
 
 <!-- Markdown + safe rendering + syntax highlighting -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
@@ -163,15 +163,58 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   input,textarea,select,.composer textarea,.field input,.field textarea,.field select,.msg-editor{font-size:16px!important}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* ── Pages: nav and studio views ── */
+.nav-section{display:flex;flex-direction:column;gap:3px;margin-bottom:4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);text-align:left;font-size:13px;transition:.15s ease}
+.nav-item:hover{background:var(--surface);color:var(--text)}
+.nav-item.active{background:var(--accent-soft);color:var(--text);border-color:#2b456c}
+.nav-icon{width:18px;text-align:center;font-size:13px}
+body[data-view="gen"] .chat-only,body[data-view="modif"] .chat-only{display:none!important}
+.studio{flex:1;min-height:0;overflow:auto;padding:30px max(22px,calc((100% - 920px)/2));display:flex;flex-direction:column;gap:18px}
+.studio[hidden]{display:none}
+.studio-head h1{font-size:clamp(22px,3vw,28px);letter-spacing:-.04em;margin:0 0 6px}
+.studio-head p{margin:0;color:var(--muted);font-size:13px;line-height:1.6;max-width:620px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel h3{margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:#65738a}
+.panel textarea{width:100%;min-height:96px;resize:vertical;background:#0b1018;border:1px solid var(--border);border-radius:12px;padding:12px;line-height:1.5;font-size:14px;outline:none}
+.panel textarea:focus,.panel select:focus{border-color:var(--accent)}
+.panel select{background:#0b1018;border:1px solid var(--border);border-radius:10px;padding:9px 10px;font-size:13px;outline:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row .spacer{flex:1}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;animation:enter .18s ease-out}
+.card img{width:100%;display:block;background:#0b1018;cursor:zoom-in}
+.card-body{padding:11px;display:flex;flex-direction:column;gap:7px}
+.card-prompt{font-size:12px;line-height:1.5;color:#b8c4d5;overflow-wrap:anywhere}
+.card-meta{font-size:10px;color:#65738a;letter-spacing:.04em}
+.card-actions{display:flex;flex-wrap:wrap;gap:5px}
+.card-actions .btn{font-size:11px;padding:6px 9px}
+.empty{color:var(--muted);font-size:13px;text-align:center;padding:34px 14px;border:1px dashed var(--border);border-radius:var(--radius)}
+.empty[hidden]{display:none}
+.modif-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.drop{flex:1;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;color:var(--muted);font-size:13px;padding:14px;border:1px dashed #3a4b65;border-radius:14px;background:#0d121b;cursor:pointer;overflow:hidden}
+.drop:hover,.drop:focus-visible,.drop.over{border-color:var(--accent);color:var(--text)}
+.drop.static{cursor:default}
+.drop.static:hover{border-color:#3a4b65;color:var(--muted)}
+.drop small{font-size:11px;color:#65738a}
+.drop img{max-width:100%;max-height:420px;border-radius:10px;object-fit:contain}
+@media(max-width:760px){.studio{padding:18px 12px}.modif-grid{grid-template-columns:1fr}.drop{min-height:200px}}
+[hidden]{display:none!important}
+.enhance-glow{box-shadow:0 0 0 1px #8ab4ff66,0 0 18px #6598f533}
 </style>
 </head>
-<body>
+<body data-view="chat">
 <div id="app">
   <aside class="sidebar" id="sidebar">
-    <div class="brand"><span class="brand-mark">✦</span><span>Leo Custom Chat</span></div>
-    <button class="btn primary new-chat" id="newchat">＋ <span>New chat</span></button>
-    <div class="section-label">Your conversations</div>
-    <div class="history" id="history"></div>
+    <div class="brand"><span class="brand-mark">✦</span><span>CatAI</span></div>
+    <nav class="nav-section" aria-label="Pages">
+      <button class="nav-item active" data-view="chat"><span class="nav-icon">💬</span><span>AI chat</span></button>
+      <button class="nav-item" data-view="gen"><span class="nav-icon">✦</span><span>Image gen</span></button>
+      <button class="nav-item" data-view="modif"><span class="nav-icon">✎</span><span>Image modif</span></button>
+    </nav>
+    <button class="btn primary new-chat chat-only" id="newchat">＋ <span>New chat</span></button>
+    <div class="section-label chat-only">Your conversations</div>
+    <div class="history chat-only" id="history"></div>
     <div class="sidebar-footer">
       <button class="btn" id="export">↥ Export</button>
       <button class="btn" id="import">↧ Import</button>
@@ -191,12 +234,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
         </div>
       </div>
       <div class="top-actions">
-        <button class="btn desktop-only" id="clear">Clear chat</button>
+        <button class="btn desktop-only chat-only" id="clear">Clear chat</button>
         <button class="btn" id="topSettings" aria-label="Settings">⚙</button>
       </div>
     </header>
 
-    <section class="messages" id="messages" aria-live="polite">
+    <section class="messages chat-only" id="messages" aria-live="polite">
       <div class="welcome">
         <div class="welcome-icon">✦</div>
         <h1>What’s on your mind?</h1>
@@ -205,7 +248,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
       </div>
     </section>
 
-    <div class="composer-wrap">
+    <div class="composer-wrap chat-only">
       <div class="composer-inner">
         <div id="attachmentList" class="attachments"></div>
         <div class="composer">
@@ -213,13 +256,58 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
           <div class="composer-tools">
             <button class="btn" id="attach" title="Attach files" aria-label="Attach files">＋</button>
           </div>
-          <textarea id="input" rows="1" placeholder="Message Leo… (Enter to send, Shift+Enter for newline)" aria-label="Message"></textarea>
+          <textarea id="input" rows="1" placeholder="Message AI… (Enter to send, Shift+Enter for newline)" aria-label="Message"></textarea>
           <button class="btn primary send" id="send">Send ↗</button>
         </div>
         <div class="hint">Files stay in this browser. Avoid attaching secrets or sensitive personal data.</div>
       </div>
     </div>
-  </main>
+  <section class="studio" id="view-gen" hidden>
+    <div class="studio-head"><h1>Image generation</h1><p>Describe a picture and myimg will render it. Send any result to Image modif to change it.</p></div>
+    <div class="panel">
+      <h3>Prompt</h3>
+      <textarea id="genPrompt" placeholder="A lighthouse on a basalt cliff at dusk, oil painting style, warm light…"></textarea>
+      <div class="row">
+        <select id="genSize" aria-label="Image size">
+          <option value="1024x1024">Square · 1024</option>
+          <option value="768x768">Square · 768</option>
+          <option value="512x512">Square · 512</option>
+          <option value="768x1024">Portrait · 768 × 1024</option>
+          <option value="1024x768">Landscape · 1024 × 768</option>
+        </select>
+        <span class="spacer"></span>
+        <button class="btn" id="genUndo" hidden>Undo</button>
+        <button class="btn" id="genEnhance" title="Rewrite the prompt with your chat model">✨ Enhance prompt</button>
+        <button class="btn primary" id="genGo">Generate</button>
+      </div>
+    </div>
+    <div class="empty" id="genEmpty">Your generated images will appear here. Press Ctrl/⌘ + Enter to generate.</div>
+    <div class="gallery" id="genGallery"></div>
+  </section>
+
+  <section class="studio" id="view-modif" hidden>
+    <div class="studio-head"><h1>Image modification</h1><p>Upload a picture or use your latest generation, describe the change, and get a revised version.</p></div>
+    <div class="modif-grid">
+      <div class="panel">
+        <h3>Source</h3>
+        <div class="drop" id="modifSourceBox" tabindex="0" role="button" aria-label="Choose a source image"></div>
+        <div class="row">
+          <button class="btn" id="modifUseLatest">Use latest generation</button>
+        </div>
+        <textarea id="modifPrompt" placeholder="Turn it into a watercolor painting, add snow, make the sky a night sky…"></textarea>
+        <div class="row"><span class="spacer"></span><button class="btn" id="modifUndo" hidden>Undo</button>
+        <button class="btn" id="modifEnhance" title="Rewrite the instruction with your chat model">✨ Enhance prompt</button>
+        <button class="btn primary" id="modifGo">Apply change</button></div>
+      </div>
+      <div class="panel">
+        <h3>Result</h3>
+        <div class="drop static" id="modifResultBox"></div>
+        <div class="card-actions" id="modifResultActions"></div>
+      </div>
+    </div>
+    <input type="file" id="modifFile" accept="image/*" hidden>
+  </section>
+</main>
 </div>
 
 <div id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
@@ -364,7 +452,7 @@ function renderMarkdown(target,text){
 }
 function drawMessage(message){
   const chat=current();const row=document.createElement("article");row.className="msg "+message.role;
-  const head=document.createElement("div");head.className="msg-head";head.innerHTML=message.role==="user"?"<strong>You</strong>":"<strong>Leo</strong>";
+  const head=document.createElement("div");head.className="msg-head";head.innerHTML=message.role==="user"?"<strong>You</strong>":"<strong>AI</strong>";
   const bubble=document.createElement("div");bubble.className="bubble";
   if(message.role==="assistant")renderMarkdown(bubble,displayContent(message.content));
   else bubble.textContent=displayContent(message.content)||"";
@@ -854,6 +942,170 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSettings();doc
 // iOS Safari ignores the viewport tag for pinch zoom, so block the gestures directly.
 ["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+/* ── Pages: Image gen and Image modif (share the myimg client) ─────────── */
+const studio={gen:[],modifSource:null,modifResult:null};
+const VIEW_TITLES={gen:["Image generation","myimg · text to image"],modif:["Image modification","myimg · image to image"]};
+
+function setView(view){
+  document.body.dataset.view=view;
+  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+  $("view-gen").hidden=view!=="gen";
+  $("view-modif").hidden=view!=="modif";
+  if(VIEW_TITLES[view]){
+    $("modelLabel").textContent=VIEW_TITLES[view][0];
+    $("providerLabel").textContent=VIEW_TITLES[view][1];
+  }else updateModelLabels();
+  if(view==="modif")renderModif();
+}
+function mkBtn(label,fn,cls="btn"){const b=document.createElement("button");b.className=cls;b.textContent=label;b.onclick=fn;return b}
+function setButtonBusy(btn,on){
+  if(on){btn.dataset.label=btn.textContent;btn.textContent="Working…";btn.disabled=true}
+  else{btn.textContent=btn.dataset.label||btn.textContent;btn.disabled=false}
+}
+function saveName(prefix){return prefix+"-"+Date.now().toString(36)+".png"}
+function downloadImage(src,name){const a=document.createElement("a");a.href=src;a.download=name;a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove()}
+function readAsDataUrl(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
+
+/* Image gen */
+async function generateImage(){
+  const prompt=$("genPrompt").value.trim();
+  if(!prompt){notify("Describe the image first");return}
+  const [width,height]=$("genSize").value.split("x").map(Number);
+  const btn=$("genGo");setButtonBusy(btn,true);
+  try{
+    setStatus("Generating image…");
+    const url=await myimg.txt2img(prompt,width,height);
+    setStatus("Downloading image…");
+    const data=await toDataUrl(url);
+    studio.gen.unshift({id:uid(),src:data||url,prompt,size:width+" × "+height});
+    renderGallery();setStatus("Image ready");
+  }catch(e){setStatus("Generation failed");notify(e.message)}
+  finally{setButtonBusy(btn,false)}
+}
+function renderGallery(){
+  const box=$("genGallery");box.replaceChildren();
+  $("genEmpty").hidden=studio.gen.length>0;
+  for(const item of studio.gen){
+    const card=document.createElement("article");card.className="card";
+    const img=document.createElement("img");img.src=item.src;img.alt=item.prompt;
+    img.onclick=()=>window.open(item.src,"_blank","noopener");
+    const body=document.createElement("div");body.className="card-body";
+    const text=document.createElement("div");text.className="card-prompt";text.textContent=item.prompt;
+    const meta=document.createElement("div");meta.className="card-meta";meta.textContent=item.size;
+    const acts=document.createElement("div");acts.className="card-actions";
+    acts.append(
+      mkBtn("Edit",()=>openModif(item.src,"generated image"),"btn primary"),
+      mkBtn("Download",()=>downloadImage(item.src,saveName("generated"))),
+      mkBtn("Remove",()=>{studio.gen=studio.gen.filter(g=>g!==item);renderGallery()},"btn ghost")
+    );
+    body.append(text,meta,acts);card.append(img,body);box.append(card);
+  }
+}
+function openModif(src,name){setModifSource(src,name);setView("modif")}
+
+/* Image modif */
+function setModifSource(src,name){studio.modifSource={src,name};studio.modifResult=null;renderModif()}
+function fillPreview(box,src,placeholder,hint){
+  box.replaceChildren();
+  if(src){const img=document.createElement("img");img.src=src;img.alt="";box.append(img);return}
+  const p=document.createElement("div");p.textContent=placeholder;
+  const s=document.createElement("small");s.textContent=hint;
+  box.append(p,s);
+}
+function renderModif(){
+  fillPreview($("modifSourceBox"),studio.modifSource&&studio.modifSource.src,"Drop an image here or click to choose one","PNG, JPG or WebP · up to 12 MB");
+  fillPreview($("modifResultBox"),studio.modifResult&&studio.modifResult.src,"The modified image appears here","Apply a change to see it");
+  const acts=$("modifResultActions");acts.replaceChildren();
+  if(studio.modifResult)acts.append(
+    mkBtn("Download",()=>downloadImage(studio.modifResult.src,saveName("modified"))),
+    mkBtn("Use as new source",()=>setModifSource(studio.modifResult.src,"previous result"),"btn primary")
+  );
+  $("modifUseLatest").disabled=!studio.gen.length;
+}
+async function loadModifFile(file){
+  try{
+    if(!file.type.startsWith("image/")){notify("Choose an image file");return}
+    if(file.size>12*1024*1024){notify("Image exceeds 12 MB");return}
+    setModifSource(await readAsDataUrl(file),file.name);
+  }catch(e){notify("Could not read the image")}
+}
+async function applyModification(){
+  const prompt=$("modifPrompt").value.trim();
+  if(!studio.modifSource){notify("Add a source image first");return}
+  if(!prompt){notify("Describe the change");return}
+  const btn=$("modifGo");setButtonBusy(btn,true);
+  try{
+    setStatus("Reading source image…");
+    const blob=await (await fetch(studio.modifSource.src)).blob();
+    const url=await myimg.img2img(blob,prompt);
+    setStatus("Downloading image…");
+    const data=await toDataUrl(url);
+    studio.modifResult={src:data||url,prompt};
+    renderModif();setStatus("Image ready");
+  }catch(e){setStatus("Modification failed");notify(e.message)}
+  finally{setButtonBusy(btn,false)}
+}
+
+/* Wiring */
+$("genGo").onclick=generateImage;
+$("modifGo").onclick=applyModification;
+$("modifUseLatest").onclick=()=>{const g=studio.gen[0];if(!g){notify("No generated image yet");return}setModifSource(g.src,"latest generation")};
+$("modifFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)loadModifFile(f)};
+const sourceBox=$("modifSourceBox");
+sourceBox.onclick=()=>$("modifFile").click();
+sourceBox.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("modifFile").click()}};
+sourceBox.addEventListener("dragover",e=>{e.preventDefault();sourceBox.classList.add("over")});
+sourceBox.addEventListener("dragleave",()=>sourceBox.classList.remove("over"));
+sourceBox.addEventListener("drop",e=>{e.preventDefault();sourceBox.classList.remove("over");const f=e.dataTransfer.files[0];if(f)loadModifFile(f)});
+for(const [id,fn] of [["genPrompt",generateImage],["modifPrompt",applyModification]])
+  $(id).addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();fn()}});
+document.querySelectorAll(".nav-item").forEach(b=>b.onclick=()=>{setView(b.dataset.view);document.body.classList.remove("nav")});
+
+/* ── Prompt enhancer: rewrites a prompt with the chat provider settings ── */
+const ENHANCERS={
+  genPrompt:{mode:"gen",btn:"genEnhance",undo:"genUndo"},
+  modifPrompt:{mode:"modif",btn:"modifEnhance",undo:"modifUndo"}
+};
+const ENHANCE_INSTRUCTIONS={
+  gen:"You rewrite short image-generation requests into one detailed, vivid prompt for a text-to-image model. Keep the user's intent and every named subject. Add concrete details about subject, setting, composition, lighting, color palette, and style. Stay under 80 words. Output only the rewritten prompt, with no quotes, labels, or explanation.",
+  modif:"You rewrite a short image-editing request into one precise instruction for an image-to-image model. Keep the user's intent. Say exactly what to change, what to keep unchanged, and name the style, lighting, or colors where relevant. Stay under 60 words. Output only the instruction, with no quotes, labels, or explanation."
+};
+const enhanceUndo=new Map();
+
+function refreshUndo(id){$(ENHANCERS[id].undo).hidden=!enhanceUndo.has(id)}
+
+async function enhancePrompt(id){
+  const conf=ENHANCERS[id], box=$(id), original=box.value.trim();
+  if(!original){notify("Write a prompt to enhance first");return}
+  const providers=[...new Set((cfg.providers||cfg.endpoint||DEFAULTS.endpoint).split(/[\r\n,]+/).map(x=>x.trim().replace(/\/+$/,"")).filter(Boolean))];
+  if(!providers.length){notify("Add a provider URL in Settings");return}
+  const btn=$(conf.btn);setButtonBusy(btn,true);box.classList.add("enhance-glow");
+  try{
+    setStatus("Enhancing prompt…");
+    const body={model:cfg.model||DEFAULTS.model,stream:false,temperature:0.7,max_tokens:300,
+      messages:[{role:"system",content:ENHANCE_INSTRUCTIONS[conf.mode]},{role:"user",content:original}]};
+    const headers=cfg.headers?JSON.parse(cfg.headers):{};
+    const res=await requestWithFallback(providers,body,cfg.key||"",headers);
+    const data=await res.json();
+    let text=data.choices?.[0]?.message?.content??"";
+    if(Array.isArray(text))text=text.map(p=>p.text||"").join("");
+    text=String(text).trim().replace(/^["'\u201c]+|["'\u201d]+$/g,"").trim();
+    if(!text)throw Error("the model returned an empty prompt");
+    enhanceUndo.set(id,original);box.value=text;refreshUndo(id);
+    setStatus("Prompt enhanced");notify("Prompt enhanced: press Undo to revert");
+  }catch(e){setStatus("Enhance failed");notify("Enhance failed: "+e.message)}
+  finally{setButtonBusy(btn,false);box.classList.remove("enhance-glow")}
+}
+function undoEnhance(id){
+  if(!enhanceUndo.has(id))return;
+  $(id).value=enhanceUndo.get(id);enhanceUndo.delete(id);refreshUndo(id);
+}
+for(const id of Object.keys(ENHANCERS)){
+  $(ENHANCERS[id].btn).onclick=()=>enhancePrompt(id);
+  $(ENHANCERS[id].undo).onclick=()=>undoEnhance(id);
+  $(id).addEventListener("input",()=>{enhanceUndo.delete(id);refreshUndo(id)});
+}
+
 load();
 </script>
 </body>
