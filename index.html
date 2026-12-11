@@ -726,7 +726,7 @@ function drawMessage(message){
     if(isRunning(chat.id)){notify("Wait for this chat's response to finish");return}
     chat.messages.splice(index,1);persist();renderChat();notify("Message deleted");
   },true);
-  row.append(actions);
+  body.append(actions);
   $("thread").append(row);
   return bubble;
 }
