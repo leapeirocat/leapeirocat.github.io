@@ -925,7 +925,7 @@ function readCredits(result){
 function authError(message){const e=Error(message);e.auth=true;return e}
 
 class MyImgClient{
-  constructor(){this.token=null;this.credits=null;this.loginPromise=null}
+  constructor(){this.token=null;this.credits=null;this.loginPromise=null;this.queue=Promise.resolve()}
 
   async request(method,endpoint,{params,body,auth=true}={}){
     const url=new URL(MYIMG.base+"/"+endpoint);
@@ -994,16 +994,36 @@ class MyImgClient{
     return this.credits;
   }
 
-  // Auto-renewal: below the floor, start a fresh session and re-read the
-  // balance. Throws only if credits are still below the floor afterwards.
+  // Reads the server balance before each paid request (cached values drift),
+  // then renews the session if it is below the floor.
   async ensureCredits(){
-    if(this.credits===null)await this.refreshCredits().catch(()=>{});
+    await this.refreshCredits().catch(()=>{});
     if(this.credits===null||this.credits>=MYIMG.creditFloor)return;
     setStatus("Credits below "+MYIMG.creditFloor+", renewing session…");
     await this.renewSession();
     await this.refreshCredits().catch(()=>{});
-    if(this.credits!==null&&this.credits<MYIMG.creditFloor)
-      throw Error(`Image credits are too low (${this.credits} left) even after renewing the session. Add credits to your myimg account and try again.`);
+    if(this.credits!==null&&this.credits<MYIMG.creditFloor){
+      const e=Error(`Image credits are too low (${this.credits} left) even after renewing the session. Add credits to your myimg account and try again.`);
+      e.lowCredits=true;
+      throw e;
+    }
+  }
+
+  // Serializes the balance check and the paid submit so parallel jobs can't overspend.
+  // If the server still refuses for credits, renews the session once and retries.
+  async paid(submitFn){
+    const attempt=()=>{
+      const run=this.queue.then(async()=>{await this.ensureCredits();return submitFn()});
+      this.queue=run.catch(()=>{});
+      return run;
+    };
+    try{return await attempt()}
+    catch(e){
+      if(e.lowCredits||!/credit/i.test(e.message))throw e;
+      setStatus("Session ran out of credits, starting a new session…");
+      await this.renewSession();
+      return attempt();
+    }
   }
 
   // Uploads an image through myimg's presigned URL and returns its hosted URL.
@@ -1018,19 +1038,15 @@ class MyImgClient{
   }
 
   async img2img(blob,prompt){
-    await this.ensureCredits();
-    const imageUrl=await this.uploadImage(blob);
-    const gen=await this.call("POST","image/image-to-image",{body:{imageUrl,style:prompt,styleId:"custom",website:MYIMG.website,refPage:"/ai-image-to-image-generator"}});
-    const used=Number(gen.consumedCredits);
-    if(Number.isFinite(used)&&this.credits!==null)this.credits-=used;
+    const gen=await this.paid(async()=>{
+      const imageUrl=await this.uploadImage(blob);
+      return this.call("POST","image/image-to-image",{body:{imageUrl,style:prompt,styleId:"custom",website:MYIMG.website,refPage:"/ai-image-to-image-generator"}});
+    });
     return this.waitForResult(gen.actionId);
   }
 
   async txt2img(prompt,width,height){
-    await this.ensureCredits();
-    const gen=await this.call("POST","image/text-to-image-v2",{body:{prompt,width,height,refPage:MYIMG.refPage,website:MYIMG.website}});
-    const used=Number(gen.consumedCredits);
-    if(Number.isFinite(used)&&this.credits!==null)this.credits-=used;
+    const gen=await this.paid(()=>this.call("POST","image/text-to-image-v2",{body:{prompt,width,height,refPage:MYIMG.refPage,website:MYIMG.website}}));
     return this.waitForResult(gen.actionId);
   }
 
