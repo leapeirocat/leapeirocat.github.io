@@ -1135,7 +1135,8 @@ async function runWithTools(chat,run,providers,extra,headers){
       return String(text);
     }
     working.push({role:"assistant",content:msg.content??null,tool_calls:calls});
-    for(const call of calls){
+    // Run every tool call in this round concurrently; results keep the model's call order.
+    const results=await Promise.all(calls.map(async call=>{
       const name=call.function?.name||"unknown";
       let payload;
       try{
@@ -1149,8 +1150,9 @@ async function runWithTools(chat,run,providers,extra,headers){
         payload={ok:false,error:e.message};
         notify(name+" failed");
       }
-      working.push({role:"tool",tool_call_id:call.id,content:JSON.stringify(payload)});
-    }
+      return {role:"tool",tool_call_id:call.id,content:JSON.stringify(payload)};
+    }));
+    working.push(...results);
     run.status="";paintRun(run);
   }
   throw Error("Stopped after too many tool calls");
