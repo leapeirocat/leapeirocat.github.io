@@ -127,7 +127,7 @@ code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",mono
 /* Attached files (collapsible, collapsed by default) */
 .att-list{display:flex;flex-direction:column;gap:8px;align-items:flex-end;width:100%;max-width:100%}
 .msg.assistant .att-list{align-items:flex-start}
-.att-img img{max-width:280px;max-height:230px;border-radius:14px;display:block;cursor:zoom-in;border:1px solid var(--border)}
+.att-img img{align-self:flex-start;height:auto}
 .file-block{border:1px solid var(--border);border-radius:12px;background:#14161c;overflow:hidden;width:min(560px,100%)}
 .file-block summary{list-style:none;display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;font-size:13px;user-select:none;min-width:0}
 .file-block summary::-webkit-details-marker{display:none}
@@ -140,7 +140,7 @@ code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",mono
 .binary-note{padding:10px 14px;color:var(--muted);font-size:12px;line-height:1.5}
 .binary-note pre{margin:8px 0 0;font-size:11px;color:#aab7ca;white-space:pre;overflow:auto}
 
-.gen-img{max-width:min(512px,100%);max-height:512px;border-radius:14px;display:block;margin-top:8px;cursor:zoom-in}
+.gen-img{display:block;align-self:flex-start;width:auto;height:auto;max-width:min(512px,100%);max-height:512px;margin-top:8px;border-radius:14px;cursor:zoom-in}
 
 .msg-actions{display:flex;flex-wrap:wrap;gap:2px;opacity:0;transition:opacity .15s}
 .msg:hover .msg-actions,.msg:focus-within .msg-actions{opacity:1}
