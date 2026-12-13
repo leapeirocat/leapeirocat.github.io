@@ -1114,17 +1114,20 @@ async function runTool(name,args,ctx){
   throw Error("Unknown tool: "+name);
 }
 // Reads one model round, streaming text and merging tool-call deltas by index.
+// brave_* calls (and their output_content deltas) are executed by Leo's server,
+// so they are dropped here and never sent back as local tool results.
 // Falls back to a plain JSON reply when the provider ignores stream:true.
 async function readRound(response,onText){
   const type=(response.headers.get("content-type")||"").toLowerCase();
+  const isServerCall=c=>(c?.function?.name||"").startsWith("brave_");
   if(!type.includes("text/event-stream")){
     const data=await response.json();const msg=data.choices?.[0]?.message;
     if(!msg)throw Error("Provider returned no message");
     let text=msg.content??"";
     if(Array.isArray(text))text=text.map(p=>p.text||"").join("");
-    return {text:String(text),calls:msg.tool_calls||[]};
+    return {text:String(text),calls:(msg.tool_calls||[]).filter(c=>!isServerCall(c))};
   }
-  let text="";const calls=[];
+  let text="";const calls=[];const serverIdx=new Set();
   const handle=line=>{
     if(!line.startsWith("data:"))return;
     const data=line.slice(5).trim();if(!data||data==="[DONE]")return;
@@ -1135,6 +1138,8 @@ async function readRound(response,onText){
     if(piece){text+=piece;onText(text)}
     for(const tc of delta.tool_calls||[]){
       const i=Number.isInteger(tc.index)?tc.index:calls.length;
+      // Server-side call: first delta names it brave_*, later fragments reuse the index.
+      if(tc.output_content||isServerCall(tc)||serverIdx.has(i)){serverIdx.add(i);continue}
       if(!calls[i])calls[i]={id:"",type:"function",function:{name:"",arguments:""}};
       const c=calls[i];
       if(tc.id)c.id=tc.id;
@@ -1150,7 +1155,7 @@ async function readRound(response,onText){
     for(const line of lines){try{handle(line)}catch(e){console.warn("Skipped malformed SSE event",e)}}
   }
   buffer+=decoder.decode();if(buffer.trim()){try{handle(buffer.trim())}catch{}}
-  return {text,calls:calls.filter(Boolean)};
+  return {text,calls:calls.filter((c,i)=>c&&!serverIdx.has(i))};
 }
 async function runWithTools(chat,run,providers,extra,headers){
   const assistant=run.msg;
