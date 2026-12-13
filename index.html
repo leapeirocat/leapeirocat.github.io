@@ -1113,9 +1113,11 @@ async function runTool(name,args,ctx){
   }
   throw Error("Unknown tool: "+name);
 }
-// Reads one model round, streaming text and merging tool-call deltas by index.
-// brave_* calls (and their output_content deltas) are executed by Leo's server,
-// so they are dropped here and never sent back as local tool results.
+// Reads one model round, streaming text and merging tool-call deltas.
+// One SSE response can hold several completions (Leo runs brave_* searches itself,
+// then the model makes a new completion that may call a local tool), and tool-call
+// indexes restart in each completion. So calls are tracked by id, not by index.
+// brave_* calls (and their output_content deltas) are never returned to the page.
 // Falls back to a plain JSON reply when the provider ignores stream:true.
 async function readRound(response,onText){
   const type=(response.headers.get("content-type")||"").toLowerCase();
@@ -1127,7 +1129,10 @@ async function readRound(response,onText){
     if(Array.isArray(text))text=text.map(p=>p.text||"").join("");
     return {text:String(text),calls:(msg.tool_calls||[]).filter(c=>!isServerCall(c))};
   }
-  let text="";const calls=[];const serverIdx=new Set();
+  let text="";
+  const calls=new Map();       // key -> local call being assembled
+  const serverKeys=new Set();  // keys of calls Leo runs itself
+  const keyByIndex=new Map();  // delta index -> id of the call streaming there now
   const handle=line=>{
     if(!line.startsWith("data:"))return;
     const data=line.slice(5).trim();if(!data||data==="[DONE]")return;
@@ -1137,11 +1142,13 @@ async function readRound(response,onText){
     else if(Array.isArray(delta.content))piece=delta.content.map(p=>p.text||"").join("");
     if(piece){text+=piece;onText(text)}
     for(const tc of delta.tool_calls||[]){
-      const i=Number.isInteger(tc.index)?tc.index:calls.length;
-      // Server-side call: first delta names it brave_*, later fragments reuse the index.
-      if(tc.output_content||isServerCall(tc)||serverIdx.has(i)){serverIdx.add(i);continue}
-      if(!calls[i])calls[i]={id:"",type:"function",function:{name:"",arguments:""}};
-      const c=calls[i];
+      const i=Number.isInteger(tc.index)?tc.index:0;
+      if(tc.id)keyByIndex.set(i,tc.id);
+      const key=keyByIndex.get(i)||("idx"+i);
+      if(tc.output_content||isServerCall(tc))serverKeys.add(key);
+      if(serverKeys.has(key))continue;
+      if(!calls.has(key))calls.set(key,{id:tc.id||key,type:"function",function:{name:"",arguments:""}});
+      const c=calls.get(key);
       if(tc.id)c.id=tc.id;
       if(tc.function?.name&&!c.function.name)c.function.name=tc.function.name;
       if(tc.function?.arguments)c.function.arguments+=tc.function.arguments;
@@ -1155,7 +1162,7 @@ async function readRound(response,onText){
     for(const line of lines){try{handle(line)}catch(e){console.warn("Skipped malformed SSE event",e)}}
   }
   buffer+=decoder.decode();if(buffer.trim()){try{handle(buffer.trim())}catch{}}
-  return {text,calls:calls.filter((c,i)=>c&&!serverIdx.has(i))};
+  return {text,calls:[...calls.values()]};
 }
 async function runWithTools(chat,run,providers,extra,headers){
   const assistant=run.msg;
